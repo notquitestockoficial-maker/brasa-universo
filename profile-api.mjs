@@ -236,9 +236,9 @@ export async function profileApi(request, db, env = {}) {
       const changed = await db.prepare(
         'UPDATE brasa_rewards SET class_spent=1,replacement_avatar=? ' +
         'WHERE profile_id=? AND class_spent=0 AND (completed=1 OR supporter=1) ' +
-        'AND EXISTS (SELECT 1 FROM profiles WHERE id=brasa_rewards.profile_id AND avatar=?)'
-      ).bind(replacement,me.id,me.avatar).run();
-      if (changed.meta.changes !== 1) {
+        'AND EXISTS (SELECT 1 FROM profiles WHERE id=brasa_rewards.profile_id AND avatar=?) RETURNING profile_id'
+      ).bind(replacement,me.id,me.avatar).first();
+      if (!changed) {
         return result({error:'A troca já foi usada ou ainda está bloqueada. Atualize seu perfil para conferir.'},409);
       }
     } else {
