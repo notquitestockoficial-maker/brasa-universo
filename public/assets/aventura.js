@@ -1119,6 +1119,9 @@ let requestId = 0;
 let lastTime = 0;
 let elapsed = 0;
 let isSoftwareGl = false;
+let fieldAction = null;
+let fieldMark = 0;
+const fieldDuration = {jump:.66,attack:.46,mark:.38,wire:.63};
 
 const pressedMoves = new Map();
 const cameraAim = new T.Vector3(0, 2.3, -1);
@@ -1890,8 +1893,9 @@ function renderActionDeck(activeCmd = null) {
 
   for (const command of ['jump','attack','mark','wire']) {
     CMD_BUTTONS[command].hidden=false;
-    CMD_BUTTONS[command].disabled=command!==activeCmd;
+    CMD_BUTTONS[command].disabled=state.mode==='WALK' ? !canUseFieldSkill(command) : command!==activeCmd;
   }
+  ui.cmdMark.firstChild.textContent = state.mode==='WALK' && !fieldMark ? 'Marcar terreno ' : 'Ir p/ Adaga ';
   if (activeCmd && CMD_BUTTONS[activeCmd]) {
     const btn = CMD_BUTTONS[activeCmd];
     btn.hidden = false;
@@ -2134,6 +2138,7 @@ function currentStep() {
 }
 
 function enterPhase(index) {
+  clearFieldSkills();
   state.phaseIndex = index;
   const phase = PHASES[index];
   ui.chapter.textContent = phase.chapterLabel;
@@ -2150,6 +2155,7 @@ function enterPhase(index) {
 }
 
 function enterStep(idx) {
+  clearFieldSkills();
   const phase = currentPhase();
   if (!phase || idx >= phase.steps.length) {
     openXpScreen(phase);
@@ -2263,6 +2269,90 @@ function startChoreography(step) {
   };
 }
 
+function canUseFieldSkill(cmd) {
+  const armed = state.equipment === 'rusty' || state.equipment === 'twins';
+  return cmd==='jump' || cmd==='attack' && armed ||
+    cmd==='mark' && armed && state.abilities.some(ability=>ability.startsWith('Marca de Brasa')) ||
+    cmd==='wire' && state.abilities.includes('Fio de Brasa');
+}
+
+function clearFieldSkills() {
+  if (!fieldAction && !fieldMark) return;
+  pivot.position.y=0;
+  world.thrownDagger.visible=false;
+  updateWireBeam(null,null,false);
+  fieldAction=null;
+  fieldMark=0;
+}
+
+function startFieldSkill(cmd) {
+  if (fieldAction) return;
+  const origin=pivot.position.clone();
+  const range=cmd==='wire'?4.8:3.8;
+  const target=origin.clone();
+  target.x=T.MathUtils.clamp(origin.x+Math.sin(yaw)*range,-4.3,4.3);
+  target.z=T.MathUtils.clamp(origin.z+Math.cos(yaw)*range,-19.5,5.4);
+
+  if (cmd==='mark' && fieldMark>0) {
+    spawnBurst(origin,0xff9a44);
+    pivot.position.copy(world.thrownDagger.position);
+    pivot.position.y=0;
+    spawnBurst(pivot.position,0xffa948);
+    clearFieldSkills();
+    updateCamera(0);
+    sfx.mark();
+    say('Marca de Brasa: Lucas reapareceu junto à adaga.');
+    renderActionDeck();
+    return;
+  }
+
+  fieldAction={cmd,origin,target,elapsed:0};
+  if (cmd==='mark') {
+    world.thrownDagger.visible=true;
+    world.thrownDagger.rotation.set(0,0,Math.PI*.32);
+    say('Adaga arremessada. Ative a Marca de Brasa para voltar até ela.');
+  }
+  if (cmd==='jump') sfx.jump();
+  if (cmd==='attack') sfx.slash();
+  if (cmd==='wire') sfx.mark();
+}
+
+function advanceFieldSkill(dt) {
+  if (fieldMark>0) {
+    fieldMark=Math.max(0,fieldMark-dt);
+    if (!fieldMark) {
+      world.thrownDagger.visible=false;
+      renderActionDeck();
+      say('A Marca de Brasa expirou.');
+    }
+  }
+  const action = fieldAction;
+  if (!action) return null;
+  const {cmd,origin,target}=action;
+  action.elapsed+=dt;
+  const t=Math.min(1,action.elapsed/fieldDuration[cmd]);
+  if (cmd==='jump') pivot.position.y=Math.sin(Math.PI*t)*1.35;
+  if (cmd==='mark') {
+    world.thrownDagger.position.lerpVectors(origin,target,t);
+    world.thrownDagger.position.y=(1-t)*1.6+Math.sin(Math.PI*t)*.65+.16;
+    world.thrownDagger.rotation.x=t*10;
+  }
+  if (cmd==='wire') {
+    pivot.position.lerpVectors(origin,target,T.MathUtils.smoothstep(t,0,1));
+    pivot.position.y=Math.sin(Math.PI*t)*.62;
+    const hand=pivot.position.clone().add(new T.Vector3(0,1.6,0));
+    const anchor=target.clone().add(new T.Vector3(0,3.6,0));
+    updateWireBeam(hand,anchor,t<1);
+  }
+  if (t===1) {
+    if (cmd==='mark') fieldMark=3;
+    if (cmd==='jump' || cmd==='wire') pivot.position.y=0;
+    fieldAction=null;
+    renderActionDeck();
+  }
+  return {jump:'pular',attack:'golpe',mark:'arremesso',wire:'arremesso'}[cmd];
+}
+
 function triggerCommand(cmd) {
   if (paused || !state.running) return;
   if (!ui.invOverlay.hidden) return;
@@ -2280,6 +2370,8 @@ function triggerCommand(cmd) {
       } else {
         say('Aproxime Lucas do círculo luminoso no caminho.');
       }
+    } else if (canUseFieldSkill(cmd)) {
+      startFieldSkill(cmd);
     }
     return;
   }
@@ -2687,7 +2779,7 @@ function tick(rawDt) {
     const sideCam = state.cameraMode === 'lado';
     const dx = sideCam ? vert : horiz;
     const dz = sideCam ? -horiz : vert;
-    if (dx || dz) {
+    if ((dx || dz) && (!fieldAction || fieldAction.cmd==='jump')) {
       moving = true;
       const spd = (5.8 * dt) / Math.hypot(dx, dz);
       pivot.position.x = T.MathUtils.clamp(pivot.position.x + dx * spd, -4.3, 4.3);
@@ -2699,7 +2791,7 @@ function tick(rawDt) {
     const nearby = step?.targetPos && Math.hypot(pivot.position.x-step.targetPos.x,pivot.position.z-step.targetPos.z) <= (step.reach || 2.5);
     ui.cmdInteract.hidden = !nearby;
     ui.cmdInteract.classList.toggle('in-reach', Boolean(nearby));
-    pose = moving ? 'andando' : 'parado';
+    pose = advanceFieldSkill(dt) || (moving ? 'andando' : 'parado');
   }
 
   const turn = Math.atan2(Math.sin(yaw - pivot.rotation.y), Math.cos(yaw - pivot.rotation.y));
@@ -2728,6 +2820,7 @@ function resumeFrames() {
 
 // ---------- Lifecycle Start / Reset ----------
 function startGame() {
+  clearFieldSkills();
   if (!renderer) {
     try {
       renderer = new T.WebGLRenderer({ canvas: ui.canvas, antialias: true });
