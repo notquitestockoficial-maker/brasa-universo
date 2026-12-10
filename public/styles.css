@@ -519,3 +519,10 @@ body {transition: background-color .6s}
 .codice-grid h4 {margin:.3rem 0;font:700 1.32rem var(--display)}
 .codice-grid p {margin:.35rem 0 .65rem}
 @media(max-width:520px){.guide-toolbar .locations {border-radius:1rem;flex-wrap:wrap}.codice-toolbar label,.codice-toolbar input {width:100%}}
+#adventure-pause {position:absolute;top:.8rem;right:4.2rem;z-index:6;min-height:46px}
+.adv-pause-panel {z-index:8;backdrop-filter:blur(4px)}
+.adv-action-deck {position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,minmax(44px,auto));max-width:95%;background:#1b121bdc;gap:.2rem;padding:.28rem;border:1px solid #c48a5666;border-radius:.62rem}
+.adv-action-deck button:disabled {opacity:.7;cursor:default}
+#cmd-interact,#cmd-dodge,#adventure-action {position:absolute;bottom:calc(100% + .4rem);left:50%;transform:translateX(-50%);white-space:nowrap}
+@media(pointer:coarse){#adventure-joystick {margin-bottom:3.4rem}}
+@media(max-width:520px){.adv-action-deck {width:max-content}.adv-action-deck button kbd {display:none}}

@@ -254,6 +254,10 @@
         </div>
 
         <button type="button" class="soft" id="adventure-inv-toggle" aria-label="Inventário" aria-expanded="false" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2M5 12h14M10 12v3h4v-3"/></svg></button>
+        <button type="button" class="soft" id="adventure-pause" aria-pressed="false" aria-controls="adventure-pause-panel" hidden>Pausar</button>
+        <section class="adventure-start adv-pause-panel" id="adventure-pause-panel" aria-labelledby="adventure-pause-title" hidden>
+          <div><h3 id="adventure-pause-title">Jogo pausado</h3><button class="primary" id="adventure-resume" type="button">Continuar jogo</button></div>
+        </section>
         <div class="adventure-controls" id="adventure-controls" hidden>
           <div id="adventure-joystick" aria-label="Joystick para mover Lucas"><span></span></div>
           <div class="adventure-pad" role="group" aria-label="Mover Lucas">
@@ -286,7 +290,7 @@
       </div>
 
       <div class="adventure-footer">
-        <p>WASD/Setas movem · Na sequência: A Esquiva · Espaço Pulo · J Adaga · E Ir p/ Adaga · Q Fio · F Coletar.</p>
+        <p>WASD ou setas para mover · F interage · Esc pausa · Use as habilidades destacadas.</p>
         <p id="adventure-status" role="status"></p>
       </div>
     </div>
