@@ -208,8 +208,9 @@ function update(dt, nextAction) {
     if (L.voa) { L.voa.t += dt; a.position.addScaledVector(L.voa.v, dt); a.rotateX(-dt * 26); a.visible = L.voa.t < .55; }
     if (L.surge !== undefined) { L.surge += dt; a.scale.setScalar(max(.001, suave(L.surge / .3))); if (L.surge > .3) L.surge = undefined; } });
   if (equipment!=='twins') {
-    ADAGA[0].visible=equipment==='rusty';
-    ADAGA[1].visible=false;
+    const throwingRusty = equipment==='rusty' && acao==='arremesso';
+    ADAGA[0].visible=equipment==='rusty' && !throwingRusty;
+    ADAGA[1].visible=throwingRusty;
   }
   if (acao === 'arremesso' && loc > 1.72 && loc < 2.05) FAG.forEach((f, i) => { if (f.t > 1) { f.t = 0; f.de.set((Math.random() - .5) * 1.6, Math.random() * 1.4 - .3, (Math.random() - .5) * 1.6); } });
   { const alvo = BR[1].pun.localToWorld(V().copy(POS_MAO)).applyMatrix4(espacoDoModelo); FAG.forEach(f => { if (f.t > 1) { f.m.visible = false; return; } f.t += dt / .33; const k = suave(f.t); f.m.visible = true; f.m.position.copy(alvo).addScaledVector(f.de, 1 - k); f.m.scale.setScalar(.06 * (1 - k * .6)); f.m.material.opacity = .9 * sin(PI * min(1, f.t)); }); }

@@ -1,539 +1,2775 @@
 import * as T from './three/three.module.js';
-import {createLucas} from './lucas-model.js';
-import {buildWorld} from './aventura-cenarios.js';
-import {chapters,lessons} from './aventura-roteiro.js';
+import { createLucas } from './lucas-model.js';
 
-const ui = Object.fromEntries([
-  'canvas','stage','hud','chapter','zone','objective','step','start','play','controls','action','status',
-  'summary','summary-title','summary-copy','episode','xp','level','inventory','next','summary-replay',
-  'score','score-row','health','health-label','countdown','transition','transition-title','transition-copy',
-  'transition-next','defeat','retry','bag','bag-open','bag-close','bag-title','bag-level','bag-equipped','bag-slots',
-  'lesson','lesson-title','lesson-copy','lesson-done','lesson-video'
-].map(name=>[name,document.querySelector('#adventure-'+name)]));
-const keys = {KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const pressed = new Map();
-const cameraAim = new T.Vector3();
-const look = new T.Vector3();
-let renderer, scene, camera, pivot, lucas, world, dagger, magma;
-let chapterIndex=0, sceneIndex=0, stepIndex=0, played=0, equipment='none', yaw=0, elapsed=0, playing=false;
-let visible=false, request=0, lastTime=0, transition=0, moveAction=null, health=100, fangs=0, feathers=0;
-let checkpoint, reaction=0, reactionCooldown=0, marked=false, nextScene;
-const seen = new Set();
-const chapter = () => chapters[chapterIndex];
-const zone = () => chapter().scenes[sceneIndex];
-const target = () => world?.markers[stepIndex];
-const currentStep = () => zone().targets[stepIndex];
-const actionPoses = {jump:'pular',dodge:'furtivo',throw:'sacar',blink:'ninja',attack:'golpe'};
-const inReach = () => {
-  const marker=target();
-  return marker && Math.hypot(marker.x-pivot.position.x,marker.z-pivot.position.z)<2.35;
+const $ = (id) => document.getElementById(id);
+
+const ui = {
+  topbar: $('adventure-topbar'),
+  playerName: $('adventure-player-name'),
+  level: $('adventure-level'),
+  hpText: $('adventure-hp-text'),
+  hpBar: $('adventure-hp-bar'),
+  enText: $('adventure-en-text'),
+  enBar: $('adventure-en-bar'),
+  xpText: $('adventure-xp-text'),
+  xpBar: $('adventure-xp-bar'),
+  invToggle: $('adventure-inv-toggle'),
+  audioToggle: $('adventure-audio-toggle'),
+  cpBtn: $('adventure-cp-btn'),
+
+  stage: $('adventure-stage'),
+  canvas: $('adventure-canvas'),
+  hud: $('adventure-hud'),
+  chapter: $('adventure-chapter'),
+  zone: $('adventure-zone'),
+  checkpoint: $('adventure-checkpoint'),
+  shot: $('adventure-shot'),
+  objective: $('adventure-objective'),
+  posLeft: $('adventure-pos-left'),
+  posCenter: $('adventure-pos-center'),
+  posRight: $('adventure-pos-right'),
+
+  cut: $('adventure-cut'),
+  cutImg: $('adventure-cut-img'),
+  cutVideo: $('adventure-cut-video'),
+  skipCut: $('adventure-skip-cut'),
+  cutTag: $('adventure-cut-tag'),
+  cutTitle: $('adventure-cut-title'),
+  cutCopy: $('adventure-cut-copy'),
+  danger: $('adventure-danger'),
+  dangerFill: $('adventure-danger-fill'),
+
+  damage: $('adventure-damage'),
+  damagePopup: $('adventure-damage-popup'),
+  start: $('adventure-start'),
+  play: $('adventure-play'),
+  death: $('adventure-death'),
+  deathReason: $('adventure-death-reason'),
+  restartCp: $('adventure-restart-cp'),
+
+  xpOverlay: $('adventure-xp'),
+  xpKicker: $('adventure-xp-kicker'),
+  xpTitle: $('adventure-xp-title'),
+  xpBanner: $('adventure-xp-banner'),
+  xpGrid: $('adventure-xp-grid'),
+  xpLoot: $('adventure-xp-loot'),
+  xpChoice: $('adventure-xp-choice'),
+  xpNext: $('adventure-xp-next'),
+
+  invOverlay: $('adventure-inventory'),
+  invMeta: $('adventure-inv-meta'),
+  invGrid: $('adventure-inv-grid'),
+  invDetail: $('adventure-inv-detail'),
+  abilities: $('adventure-abilities'),
+  invClose: $('adventure-inv-close'),
+
+  finish: $('adventure-finish'),
+  finishSummary: $('adventure-finish-summary'),
+  replay: $('adventure-replay'),
+
+  controls: $('adventure-controls'),
+  deck: $('adventure-action-deck'),
+  cmdStory: $('adventure-action'),
+  cmdDodge: $('cmd-dodge'),
+  cmdJump: $('cmd-jump'),
+  cmdAttack: $('cmd-attack'),
+  cmdMark: $('cmd-mark'),
+  cmdWire: $('cmd-wire'),
+  cmdInteract: $('cmd-interact'),
+
+  lootStrip: $('adventure-loot-strip'),
+  lootChips: $('adventure-loot-chips'),
+  slowmoBtn: $('adventure-slowmo'),
+  status: $('adventure-status'),
 };
-const lessonReady = () => !currentStep()?.tutorial || seen.has(currentStep().tutorial);
-const say = text => { ui.status.textContent=text; };
 
-function updateHealth() {
-  ui.health.value=health;
-  ui['health-label'].textContent='Vida '+health+'/100';
+const CMD_BUTTONS = {
+  story: ui.cmdStory,
+  dodge: ui.cmdDodge,
+  jump: ui.cmdJump,
+  attack: ui.cmdAttack,
+  mark: ui.cmdMark,
+  wire: ui.cmdWire,
+  interact: ui.cmdInteract,
+};
+
+const MOVE_KEYS = {
+  KeyW: 'up',
+  ArrowUp: 'up',
+  KeyS: 'down',
+  ArrowDown: 'down',
+  KeyA: 'left',
+  ArrowLeft: 'left',
+  KeyD: 'right',
+  ArrowRight: 'right',
+};
+
+const CMD_KEYS = {
+  Enter: 'story',
+  KeyA: 'dodge',
+  Space: 'jump',
+  KeyJ: 'attack',
+  KeyE: 'mark',
+  KeyQ: 'wire',
+  KeyF: 'interact',
+};
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const MAX_SLOTS = 12;
+
+// ---------- Audio Synth ----------
+let audioCtx = null;
+let audioEnabled = true;
+
+function playTone(freq, dur = 0.12, type = 'triangle', gain = 0.09, sweep = null) {
+  if (!audioEnabled) return;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const amp = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (sweep) osc.frequency.exponentialRampToValueAtTime(sweep, audioCtx.currentTime + dur);
+    amp.gain.setValueAtTime(gain, audioCtx.currentTime);
+    amp.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(amp).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur + 0.02);
+  } catch {
+    // Ignore audio context restrictions
+  }
 }
 
-function clearCue() {
-  reaction=0;
-  ui.countdown.hidden=true;
-  ui.stage.dataset.cue='';
+const sfx = {
+  cue: () => playTone(560, 0.14, 'sine', 0.08, 720),
+  ok: () => {
+    playTone(440, 0.08, 'triangle', 0.08, 660);
+    setTimeout(() => playTone(660, 0.12, 'triangle', 0.07, 880), 60);
+  },
+  slash: () => playTone(240, 0.16, 'sawtooth', 0.1, 80),
+  jump: () => playTone(260, 0.18, 'sine', 0.08, 520),
+  mark: () => {
+    playTone(720, 0.12, 'sine', 0.09, 1080);
+    setTimeout(() => playTone(1080, 0.14, 'triangle', 0.07, 420), 80);
+  },
+  loot: () => {
+    playTone(523, 0.1, 'triangle', 0.08);
+    setTimeout(() => playTone(659, 0.12, 'triangle', 0.08), 80);
+    setTimeout(() => playTone(784, 0.18, 'triangle', 0.09), 160);
+  },
+  hit: () => playTone(125, 0.28, 'sawtooth', 0.13, 55),
+  xp: () => {
+    [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.18, 'triangle', 0.08), i * 85));
+  },
+};
+
+// ---------- Item Definitions ----------
+const ITEM_DB = {
+  adaga_enferrujada: {
+    id: 'adaga_enferrujada',
+    name: 'Adaga Enferrujada',
+    tag: 'Arma',
+    desc: 'Lâmina inicial encontrada no baú da Floresta de Cinzas (Ep 2). Pode receber a Marca de Brasa.',
+  },
+  presa_cinzas: {
+    id: 'presa_cinzas',
+    name: 'Presa de Cinzas',
+    tag: 'Drop · Lobo',
+    desc: 'Presa ardente arrancada do Lobo de Cinzas. Vale R$ 3,00 ou entra na forja com a Brasa Viva.',
+  },
+  brasa_viva: {
+    id: 'brasa_viva',
+    name: 'Brasa Viva',
+    tag: 'Núcleo · Mina',
+    desc: 'Coração incandescente retirado sob o Gigante de Pedra na Mina de Cristal (Ep 3).',
+  },
+  presas_gemeas: {
+    id: 'presas_gemeas',
+    name: 'Presas Gêmeas',
+    tag: 'Arma Épica',
+    desc: 'Forjadas unindo Brasa Viva + Presa de Cinzas. Lâminas duplas de teleporte e Fio de Brasa.',
+  },
+  pena_corvo: {
+    id: 'pena_corvo',
+    name: 'Pena do Corvo',
+    tag: 'Drop · Ep 4',
+    desc: 'Pena negra carregada de aura desconhecida, derrubada após interceptar O Corvo.',
+  },
+};
+
+// ---------- Episode Script & Phases ----------
+const PHASES = [
+  {
+    id: 'ep2',
+    chapterLabel: 'Fase 1 de 3 · Episódio 02',
+    zoneTitle: 'Floresta de Cinzas',
+    startCheckpoint: 'Entrada na Floresta',
+    startWorld: 'floresta',
+    startPos: { x: 0, z: 3.4, yaw: Math.PI },
+    steps: [
+      {
+        id: 'ep2_intro_classe',
+        type: 'sequence',
+        world: 'floresta',
+        cmd: 'story',
+        freezeGray: true,
+        cut: 'c00-classe',
+        cutTag: 'Episódio 02 · Despertar',
+        cutTitle: 'Classe Assassino (Nível 1)',
+        cutCopy: 'Lucas desperta dentro de Brasa como Assassino Nível 1. Inventário inicial: 0/12 espaços.',
+        shot: 'Plano Médio · Dentro da Cápsula',
+        objective: 'Leia o despertar de Lucas e avance [Enter].',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas (Nv 1)' },
+          { role: 'info', text: 'Inventário: 0/12' },
+        ],
+        choreography: {
+          duration: 0.75,
+          pose: 'olhar',
+          camOffset: [4.2, 2.5, 5.4],
+          lookOffset: [0, 2.2, 0],
+        },
+      },
+      {
+        id: 'ep2_status',
+        type: 'sequence',
+        world: 'floresta',
+        cmd: 'story',
+        freezeGray: true,
+        cut: 'c02-status',
+        cutTag: 'Episódio 02 · HUD Inicial',
+        cutTitle: 'Trilha ao Entardecer',
+        cutCopy: 'Estrada de pedras entre a mata dourada. Siga passo a passo até o baú coberto de musgo adiante.',
+        shot: 'Plano Aberto · Estrada de Pedras',
+        objective: 'Avance [Enter] para iniciar a caminhada na trilha.',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'info', text: 'Frente: Baú de Musgo' },
+        ],
+        choreography: {
+          duration: 0.5,
+          pose: 'parado',
+        },
+        checkpointAfter: 'Entrada na Floresta',
+      },
+      {
+        id: 'ep2_walk_chest',
+        type: 'walk',
+        world: 'floresta',
+        targetPos: { x: 0, z: -6.5 },
+        reach: 2.3,
+        cut: 'c03-bau',
+        cutTag: 'Exploração · Ep 2',
+        cutTitle: 'O Baú Coberto de Musgo',
+        cutCopy: 'Guie Lucas pela estrada de pedra com WASD ou setas até o brilho dourado do baú.',
+        shot: 'Plano Sequência · Caminhada',
+        objective: 'Caminhe até o baú coberto de musgo na trilha.',
+        pos: [
+          { role: 'lucas', text: 'Trilha: Lucas' },
+          { role: 'info', text: 'Meta: Baú (-6.5m)' },
+        ],
+      },
+      {
+        id: 'ep2_open_chest',
+        type: 'sequence',
+        world: 'floresta',
+        cmd: 'interact',
+        freezeGray: true,
+        dangerTime: 0,
+        cut: 'c03-bau',
+        cutTag: 'Plano Detalhe · Baú',
+        cutTitle: 'Pegar a Adaga Enferrujada',
+        cutCopy: 'Cena congelada! Pressione Interagir [F] para abrir o baú e sacar a Adaga Enferrujada.',
+        shot: 'Plano Detalhe · Abertura do Baú',
+        objective: 'Pressione Interagir [F] para coletar a adaga.',
+        pos: [
+          { role: 'lucas', text: 'Esquerda: Lucas' },
+          { role: 'dagger', text: 'Centro: Baú (Adaga)' },
+        ],
+        choreography: {
+          duration: 1.35,
+          pose: 'sacar',
+          camOffset: [3.2, 2.3, 4.4],
+          lookOffset: [0, 1.5, -0.8],
+          onStart(ctx) {
+            ctx.openChest();
+            ctx.addInventory('adaga_enferrujada', 1);
+            ctx.addAbility('Golpe com Adaga');
+            ctx.setEquipment('rusty');
+            sfx.loot();
+          },
+          onEnd(ctx) {
+            ctx.hideProp('chest');
+          },
+        },
+        checkpointAfter: 'Baú · Adaga Enferrujada',
+      },
+      {
+        id: 'ep2_walk_wolf',
+        type: 'walk',
+        world: 'floresta',
+        targetPos: { x: 0, z: -13.0 },
+        reach: 2.5,
+        cut: 'c04-lobo-surge',
+        cutTag: 'Ameaça · Ep 2',
+        cutTitle: 'Algo espreita sob o galho',
+        cutCopy: 'Avance pela estrada de pedras em direção ao galho baixo onde o Lobo de Cinzas bloqueia o caminho.',
+        shot: 'Plano Aberto · Clareira',
+        objective: 'Avance até a sombra do galho diante do Lobo.',
+        pos: [
+          { role: 'lucas', text: 'Sul: Lucas (Adaga)' },
+          { role: 'enemy', text: 'Frente: Lobo de Cinzas' },
+        ],
+      },
+      {
+        id: 'ep2_wolf_dodge',
+        type: 'sequence',
+        world: 'floresta',
+        cmd: 'dodge',
+        freezeGray: true,
+        dangerTime: 6.5,
+        damage: 35,
+        cut: 'c04-lobo-surge',
+        cutTag: 'Corte · Investida!',
+        cutTitle: 'O Lobo de Cinzas avança!',
+        cutCopy: 'SEQUÊNCIA EXATA: Esquive agora! Clique em Esquivar [A] para sair da linha do bote.',
+        shot: 'Contra-Plano · Investida Frontal',
+        objective: 'Esquive da investida do lobo ([A])!',
+        pos: [
+          { role: 'enemy', danger: true, text: 'Centro: Lobo (Ataque!)' },
+          { role: 'lucas', text: 'Frente: Lucas' },
+          { role: 'info', text: 'Esquerda: Galho Alto' },
+        ],
+        choreography: {
+          duration: 1.25,
+          pose: 'ninja',
+          successCut: 'c05-esquiva',
+          camOffset: [-7.2, 2.2, 3.6],
+          lookOffset: [-0.8, 1.8, -1.5],
+          moveLucas: { from: [0, 0, -13.0], to: [-1.8, 0, -14.1], yaw: Math.PI * 0.85 },
+          wolfLunge: { fromZ: -17.2, toZ: -13.6 },
+          onStart() {
+            sfx.jump();
+          },
+        },
+      },
+      {
+        id: 'ep2_wolf_jump_throw',
+        type: 'sequence',
+        world: 'floresta',
+        cmd: 'jump',
+        freezeGray: true,
+        dangerTime: 6.5,
+        damage: 35,
+        cut: 'c06-marca-pulo',
+        cutTag: 'Plano Sequência · Galho',
+        cutTitle: 'Pular pro galho e arremessar a faca!',
+        cutCopy: 'Pressione Pular [Espaço] — a câmera acompanha Lucas saltando no galho e jogando a adaga no Lobo!',
+        shot: 'Câmera Dinâmica · Galho Alto',
+        objective: 'Pressione Pular [Espaço] para saltar ao galho e arremessar!',
+        pos: [
+          { role: 'lucas', text: 'Esquerda: Galho (Salto)' },
+          { role: 'enemy', text: 'Direita: Lobo Abaixo' },
+        ],
+        choreography: {
+          duration: 2.65,
+          kind: 'branchJumpThrow',
+          successCut: 'c06-marca-pulo',
+          onStart() {
+            sfx.jump();
+          },
+        },
+        checkpointAfter: 'Lobo c/ Adaga Cravada',
+      },
+      {
+        id: 'ep2_wolf_mark',
+        type: 'sequence',
+        world: 'floresta',
+        cmd: 'mark',
+        freezeGray: true,
+        dangerTime: 6.0,
+        damage: 35,
+        cut: 'c07-dano-sem-adaga',
+        cutTag: 'Descoberta · Marca de Brasa',
+        cutTitle: 'Ir para a Adaga Cravada!',
+        cutCopy: 'A adaga ficou cravada nas costas do Lobo! Pressione Ir p/ Adaga [E] para se teleportar até ela.',
+        shot: 'Plano Detalhe · Brilho da Adaga',
+        objective: 'Use Ir p/ Adaga [E] para teleportar direto ao Lobo!',
+        pos: [
+          { role: 'lucas', text: 'Alto do Galho: Lucas (Sem arma)' },
+          { role: 'dagger', text: 'Centro: Adaga Cravada no Lobo' },
+        ],
+        choreography: {
+          duration: 1.25,
+          kind: 'markTeleport',
+          successCut: 'c08-teleporte-adaga',
+          camOffset: [4.6, 2.4, 3.8],
+          lookOffset: [0.2, 1.5, -1.0],
+          onStart(ctx) {
+            ctx.spawnBurst(ctx.lucasPos(), 0xc58cff);
+            ctx.addAbility('Marca de Brasa (Ir p/ Adaga)');
+            sfx.mark();
+          },
+          onMid(ctx) {
+            ctx.nudgeLucas(0.42, 0, -15.4, Math.PI);
+            ctx.hideEmbeddedDagger();
+            ctx.setEquipment('rusty');
+            ctx.spawnBurst(ctx.lucasPos(), 0xff9a44);
+          },
+        },
+      },
+      {
+        id: 'ep2_wolf_finish',
+        type: 'sequence',
+        world: 'floresta',
+        cmd: 'attack',
+        freezeGray: true,
+        dangerTime: 5.5,
+        damage: 40,
+        cut: 'c08-teleporte-adaga',
+        cutTag: 'Clímax · Episódio 02',
+        cutTitle: 'Golpe Final no Lobo de Cinzas',
+        cutCopy: 'Lucas apareceu bem atrás do Lobo! Pressione Atacar [J] para finalizar com a Adaga.',
+        shot: 'Plano Sequência · Corte em Brasas',
+        objective: 'Pressione Atacar [J] para derrotar o lobo!',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas (Teleporte)' },
+          { role: 'enemy', danger: true, text: 'Frente: Lobo Ferido' },
+        ],
+        choreography: {
+          duration: 1.45,
+          pose: 'golpe',
+          successCut: 'c09-lobo-morte',
+          camOffset: [-3.8, 2.1, 4.2],
+          lookOffset: [0, 1.7, -0.5],
+          onStart() {
+            sfx.slash();
+          },
+          onMid(ctx) {
+            ctx.spawnBurst({ x: 0, y: 1.5, z: -15.0 }, 0xff7b38);
+            ctx.hideProp('wolf');
+            ctx.showProp('wolfLoot');
+          },
+        },
+      },
+      {
+        id: 'ep2_collect_wolf_loot',
+        type: 'sequence',
+        world: 'floresta',
+        cmd: 'interact',
+        freezeGray: true,
+        dangerTime: 0,
+        cut: 'c09-lobo-morte',
+        cutTag: 'Espólio · Inventário',
+        cutTitle: 'Recolher Presas de Cinzas',
+        cutCopy: 'O Lobo virou cinzas! Pressione Interagir [F] para guardar 2x Presa de Cinzas no inventário.',
+        shot: 'Plano Detalhe · Loot no Chão',
+        objective: 'Pressione Interagir [F] para guardar o loot.',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'dagger', text: 'Chão: 2x Presa de Cinzas' },
+        ],
+        choreography: {
+          duration: 0.9,
+          pose: 'olhar',
+          camOffset: [2.8, 1.9, 3.6],
+          onStart(ctx) {
+            ctx.hideProp('wolfLoot');
+            ctx.addInventory('presa_cinzas', 2);
+            ctx.gainXp(140);
+            sfx.loot();
+          },
+        },
+      },
+    ],
+    xpSummary: {
+      kicker: 'Fase 1 Concluída · Episódio 02',
+      title: 'Lobo de Cinzas derrotado!',
+      newLevel: 2,
+      hpGain: 20,
+      enGain: 15,
+      xpBonus: 140,
+      lootText: 'Itens adquiridos na fase: Adaga Enferrujada + 2x Presa de Cinzas no inventário.',
+      hasWolfSellChoice: true,
+    },
+  },
+  {
+    id: 'ep3',
+    chapterLabel: 'Fase 2 de 3 · Episódio 03',
+    zoneTitle: 'Vila, Mina e Forja',
+    startCheckpoint: 'Vila de Brasa (Noite)',
+    startWorld: 'vila',
+    startPos: { x: 0, z: 3.6, yaw: Math.PI },
+    steps: [
+      {
+        id: 'ep3_vila_intro',
+        type: 'sequence',
+        world: 'vila',
+        cmd: 'story',
+        freezeGray: true,
+        cut: 'c10-vila-chegada',
+        cutTag: 'Episódio 03 · Vila Noturna',
+        cutTitle: 'Chegada à Vila de Brasa',
+        cutCopy: 'Na taverna, veteranos riem da Adaga Enferrujada de Lucas. Ele vai direto falar com o Ferreiro.',
+        shot: 'Plano Geral · Rua das Lanternas',
+        objective: 'Avance [Enter] para caminhar pela vila até a Forja.',
+        pos: [
+          { role: 'lucas', text: 'Entrada: Lucas' },
+          { role: 'info', text: 'Frente: Taverna & Forja' },
+        ],
+        choreography: {
+          duration: 0.75,
+          pose: 'olhar',
+          camOffset: [4.5, 4.2, 8.2],
+        },
+        checkpointAfter: 'Vila de Brasa (Noite)',
+      },
+      {
+        id: 'ep3_walk_smith',
+        type: 'walk',
+        world: 'vila',
+        targetPos: { x: 0, z: -12.5 },
+        reach: 2.5,
+        cut: 'c11-taverna-risos',
+        cutTag: 'Vila · Ep 3',
+        cutTitle: 'Rumo à Forja do Ferreiro',
+        cutCopy: 'Caminhe pela rua de paralelepípedos iluminada até a entrada quente da forja.',
+        shot: 'Plano Médio · Rua da Vila',
+        objective: 'Caminhe até a Forja do Ferreiro (-12.5m).',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'info', text: 'Frente: Forja' },
+        ],
+      },
+      {
+        id: 'ep3_talk_smith',
+        type: 'sequence',
+        world: 'vila',
+        cmd: 'interact',
+        freezeGray: true,
+        dangerTime: 0,
+        cut: 'c12-ferreiro',
+        cutTag: 'Diálogo · O Ferreiro',
+        cutTitle: 'Encomenda: Uma Brasa Viva',
+        cutCopy: '"Traga uma Brasa Viva da Mina dos Gigantes." Pressione Interagir [F] para ir até a mina.',
+        shot: 'Contra-Plano · Balcão da Forja',
+        objective: 'Pressione Interagir [F] para descer à Mina de Cristal.',
+        pos: [
+          { role: 'lucas', text: 'Esquerda: Lucas' },
+          { role: 'info', text: 'Direita: Ferreiro' },
+        ],
+        choreography: {
+          duration: 0.9,
+          pose: 'parado',
+          camOffset: [-3.5, 2.3, 4.2],
+          onStart() {
+            sfx.ok();
+          },
+        },
+      },
+      {
+        id: 'ep3_walk_mine',
+        type: 'walk',
+        world: 'mina',
+        startPos: { x: 0, z: 3.8, yaw: Math.PI },
+        targetPos: { x: 0, z: -10.4 },
+        reach: 2.4,
+        cut: 'c13-mina-gigante',
+        cutTag: 'Mina de Cristal · Ep 3',
+        cutTitle: 'O Gigante de Pedra Adormecido',
+        cutCopy: 'Caminhe em silêncio entre os cristais luminosos até o núcleo incandescente aos pés do Gigante.',
+        shot: 'Plano Geral · Caverna de Cristal',
+        objective: 'Aproxime-se da Brasa Viva sem fazer barulho.',
+        pos: [
+          { role: 'lucas', text: 'Sul: Lucas (Furtivo)' },
+          { role: 'enemy', text: 'Fundo: Gigante Adormecido' },
+        ],
+        checkpointAfter: 'Mina · Gigante de Pedra',
+      },
+      {
+        id: 'ep3_grab_ember',
+        type: 'sequence',
+        world: 'mina',
+        cmd: 'interact',
+        freezeGray: true,
+        dangerTime: 6.0,
+        damage: 35,
+        cut: 'c14-pegar-brasa',
+        cutTag: 'Plano Detalhe · Brasa Viva',
+        cutTitle: 'Pegar o Coração do Gigante',
+        cutCopy: 'Pressione Interagir [F] rápido para arrancar a Brasa Viva antes que os olhos do Gigante acendam!',
+        shot: 'Plano Detalhe · Núcleo em Chamas',
+        objective: 'Pressione Interagir [F] para coletar a Brasa Viva!',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'dagger', text: 'Pedestal: Brasa Viva' },
+        ],
+        choreography: {
+          duration: 1.2,
+          pose: 'furtivo',
+          camOffset: [3.4, 2.0, 4.2],
+          lookOffset: [0, 2.4, -1.6],
+          onStart(ctx) {
+            ctx.hideProp('brasaCore');
+            ctx.wakeGiant();
+            ctx.addInventory('brasa_viva', 1);
+            ctx.spawnBurst({ x: 0, y: 1.4, z: -10.5 }, 0xff7b38);
+            sfx.loot();
+          },
+        },
+      },
+      {
+        id: 'ep3_jump_chasm',
+        type: 'sequence',
+        world: 'mina',
+        cmd: 'jump',
+        freezeGray: true,
+        dangerTime: 5.5,
+        damage: 40,
+        cut: 'c15-mina-fuga',
+        cutTag: 'Fuga · Desmoronamento!',
+        cutTitle: 'Salto sobre o Abismo!',
+        cutCopy: 'O Gigante acordou atrás de Lucas! Pressione Pular [Espaço] para saltar sobre o abismo à frente!',
+        shot: 'Câmera Lateral · Fuga na Mina',
+        objective: 'Pressione Pular [Espaço] sobre o abismo!',
+        pos: [
+          { role: 'enemy', danger: true, text: 'Trás: Gigante Rugindo' },
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'info', text: 'Frente: Abismo' },
+        ],
+        choreography: {
+          duration: 1.45,
+          pose: 'pular',
+          jumpHeight: 1.8,
+          camOffset: [9.5, 2.9, 1.8],
+          moveLucas: { from: [0, 0, -10.4], to: [0, 0, -14.8], yaw: Math.PI },
+          onStart() {
+            sfx.jump();
+          },
+        },
+      },
+      {
+        id: 'ep3_wire_escape',
+        type: 'sequence',
+        world: 'mina',
+        cmd: 'wire',
+        freezeGray: true,
+        dangerTime: 5.5,
+        damage: 40,
+        cut: 'c16-fio-brasa',
+        cutTag: 'Habilidade Desbloqueada!',
+        cutTitle: 'Fio de Brasa [Q]',
+        cutCopy: 'A fenda é funda demais! Dispare Fio de Brasa [Q] no teto da mina para puxar Lucas à saída!',
+        shot: 'Câmera Alta · Linha Incandescente',
+        objective: 'Dispare Fio de Brasa [Q] para escapar da mina!',
+        pos: [
+          { role: 'lucas', text: 'Beira: Lucas' },
+          { role: 'dagger', text: 'Teto: Ancoragem do Fio' },
+        ],
+        choreography: {
+          duration: 1.45,
+          pose: 'arremesso',
+          camOffset: [6.0, 2.2, 5.2],
+          lookOffset: [0, 2.8, -2.0],
+          wireTarget: [0, 3.8, -18.0],
+          moveLucas: { from: [0, 0, -14.8], to: [0, 0, -18.4], yaw: Math.PI },
+          onStart(ctx) {
+            ctx.addAbility('Fio de Brasa');
+            sfx.mark();
+          },
+        },
+      },
+      {
+        id: 'ep3_walk_anvil',
+        type: 'walk',
+        world: 'forja',
+        startPos: { x: 0, z: 3.2, yaw: Math.PI },
+        targetPos: { x: 0, z: -10.8 },
+        reach: 2.5,
+        cut: 'c17-forja-presas',
+        cutTag: 'Forja · Ep 3',
+        cutTitle: 'De volta à Bigorna',
+        cutCopy: 'Caminhe até a bigorna acesa para fundir a Brasa Viva com a Presa de Cinzas.',
+        shot: 'Plano Médio · Pátio da Forja',
+        objective: 'Aproxime-se da Bigorna em brasa (-10.8m).',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'dagger', text: 'Frente: Bigorna' },
+        ],
+        checkpointAfter: 'Forja · Presas Gêmeas',
+      },
+      {
+        id: 'ep3_forge_twins',
+        type: 'sequence',
+        world: 'forja',
+        cmd: 'interact',
+        freezeGray: true,
+        dangerTime: 0,
+        cut: 'c17-forja-presas',
+        cutTag: 'Forja Épica · Ep 3',
+        cutTitle: 'Forjar as Presas Gêmeas',
+        cutCopy: 'Pressione Interagir [F] para fundir seus materiais e empunhar as Presas Gêmeas!',
+        shot: 'Plano Detalhe · Faiscando na Bigorna',
+        objective: 'Pressione Interagir [F] para forjar as Presas Gêmeas.',
+        pos: [
+          { role: 'lucas', text: 'Esquerda: Lucas' },
+          { role: 'dagger', text: 'Bigorna: Presas Gêmeas' },
+        ],
+        choreography: {
+          duration: 1.55,
+          pose: 'sacar',
+          camOffset: [-3.4, 2.3, 4.0],
+          onStart(ctx) {
+            ctx.consumeItem('adaga_enferrujada', 1);
+            ctx.consumeItem('brasa_viva', 1);
+            ctx.consumeItem('presa_cinzas', 1);
+            ctx.addInventory('presas_gemeas', 1, true);
+            ctx.setEquipment('twins');
+            ctx.spawnBurst({ x: 0, y: 1.5, z: -11.0 }, 0xffaa44);
+            sfx.loot();
+          },
+        },
+      },
+      {
+        id: 'ep3_walk_dummies',
+        type: 'walk',
+        world: 'forja',
+        targetPos: { x: 0, z: -15.6 },
+        reach: 2.5,
+        cut: 'c18-treino-ep3',
+        cutTag: 'Treino · Ep 3',
+        cutTitle: 'Testar as Presas Gêmeas',
+        cutCopy: 'Avance até os espantalhos de treino atrás da forja para estrear as lâminas duplas.',
+        shot: 'Plano Aberto · Bonecos de Madeira',
+        objective: 'Caminhe até os bonecos de treino.',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas (Presas Gêmeas)' },
+          { role: 'enemy', text: 'Fundo: Bonecos' },
+        ],
+      },
+      {
+        id: 'ep3_test_twins',
+        type: 'sequence',
+        world: 'forja',
+        cmd: 'attack',
+        freezeGray: true,
+        dangerTime: 5.2,
+        damage: 25,
+        cut: 'c18-treino-ep3',
+        cutTag: 'Combate · Corte Duplo',
+        cutTitle: 'Corte Cruzado com Presas Gêmeas',
+        cutCopy: 'Pressione Atacar [J] para executar o golpe duplo contra os bonecos de treino!',
+        shot: 'Plano Sequência · Golpe Duplo',
+        objective: 'Pressione Atacar [J] para testar as Presas Gêmeas!',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'enemy', text: 'Frente: Bonecos' },
+        ],
+        choreography: {
+          duration: 1.4,
+          pose: 'golpe',
+          camOffset: [3.6, 2.0, 4.2],
+          onStart() {
+            sfx.slash();
+          },
+          onMid(ctx) {
+            ctx.spawnBurst({ x: 0, y: 1.6, z: -16.0 }, 0xffb85c);
+            ctx.hideProp('dummies');
+            ctx.gainXp(220);
+          },
+        },
+      },
+    ],
+    xpSummary: {
+      kicker: 'Fase 2 Concluída · Episódio 03',
+      title: 'Presas Gêmeas Forjadas!',
+      newLevel: 3,
+      hpGain: 30,
+      enGain: 25,
+      xpBonus: 220,
+      lootText: 'Nova arma equipada: Presas Gêmeas · Habilidade desbloqueada: Fio de Brasa [Q].',
+      hasWolfSellChoice: false,
+    },
+  },
+  {
+    id: 'ep4',
+    chapterLabel: 'Fase 3 de 3 · Episódio 04',
+    zoneTitle: 'O Corvo e Três Guildas',
+    startCheckpoint: 'Clareira · O Corvo',
+    startWorld: 'corvo',
+    startPos: { x: 0, z: 3.6, yaw: Math.PI },
+    steps: [
+      {
+        id: 'ep4_walk_corvo',
+        type: 'walk',
+        world: 'corvo',
+        targetPos: { x: 0, z: -8.6 },
+        reach: 2.5,
+        cut: 'c19-corvo-dedos',
+        cutTag: 'Episódio 04 · Clareira',
+        cutTitle: 'Presença de Nível Desconhecido',
+        cutCopy: 'Penas negras descem na estrada ao pôr do sol. Aproxime-se da silhueta encapuzada.',
+        shot: 'Plano Geral · Névoa Roxa',
+        objective: 'Aproxime-se do jogador misterioso (-8.6m).',
+        pos: [
+          { role: 'lucas', text: 'Sul: Lucas' },
+          { role: 'enemy', text: 'Centro: ??? (O Corvo)' },
+        ],
+        checkpointAfter: 'Clareira · O Corvo',
+      },
+      {
+        id: 'ep4_corvo_dedos',
+        type: 'sequence',
+        world: 'corvo',
+        cmd: 'story',
+        freezeGray: true,
+        cut: 'c19-corvo-dedos',
+        cutTag: 'Episódio 04 · O Corvo',
+        cutTitle: 'Parada com Dois Dedos (Nível ???)',
+        cutCopy: 'O Corvo detém a lâmina de Lucas com dois dedos. O visor dele marca Nível "???".',
+        shot: 'Plano Detalhe · Dois Dedos na Lâmina',
+        objective: 'Observe e pressione Avançar [Enter].',
+        pos: [
+          { role: 'lucas', text: 'Esquerda: Lucas' },
+          { role: 'enemy', danger: true, text: 'Direita: O Corvo (Nv ???)' },
+        ],
+        choreography: {
+          duration: 1.1,
+          pose: 'sacar',
+          successCut: 'c20-corvo-nivel',
+          camOffset: [-3.8, 2.0, 3.8],
+        },
+      },
+      {
+        id: 'ep4_corvo_dodge',
+        type: 'sequence',
+        world: 'corvo',
+        cmd: 'dodge',
+        freezeGray: true,
+        dangerTime: 4.8,
+        damage: 45,
+        cut: 'c21-corvo-estocada',
+        cutTag: 'Perigo Crítico · Estocada',
+        cutTitle: 'Estocada Relâmpago do Corvo!',
+        cutCopy: 'Ele avança num piscar de olhos! Pressione Esquivar [A] antes da lâmina atingir!',
+        shot: 'Contra-Plano · Estocada',
+        objective: 'Esquive da estocada do Corvo ([A])!',
+        pos: [
+          { role: 'lucas', text: 'Esquerda: Lucas' },
+          { role: 'enemy', danger: true, text: 'Direita: O Corvo (Estocada!)' },
+        ],
+        choreography: {
+          duration: 1.1,
+          pose: 'ninja',
+          camOffset: [6.2, 2.1, 3.2],
+          moveLucas: { from: [0, 0, -8.6], to: [-1.85, 0, -9.0], yaw: Math.PI * 0.78 },
+          onStart() {
+            sfx.jump();
+          },
+        },
+      },
+      {
+        id: 'ep4_corvo_mark',
+        type: 'sequence',
+        world: 'corvo',
+        cmd: 'mark',
+        freezeGray: true,
+        dangerTime: 4.8,
+        damage: 45,
+        cut: 'c22-corvo-teleporte',
+        cutTag: 'Contra-Ataque · Marca de Brasa',
+        cutTitle: 'Arremesso e Teleporte na Adaga',
+        cutCopy: 'Use Ir p/ Adaga [E] para arremessar e reaparecer atrás das penas do Corvo!',
+        shot: 'Plano Sequência · Teleporte Sombrio',
+        objective: 'Use Ir p/ Adaga [E] atrás do Corvo!',
+        pos: [
+          { role: 'dagger', text: 'Centro: Adaga em Voo' },
+          { role: 'lucas', text: 'Esquerda: Lucas' },
+          { role: 'enemy', text: 'Direita: Penas Negras' },
+        ],
+        choreography: {
+          duration: 1.85,
+          kind: 'corvoThrowMark',
+          camOffset: [4.8, 2.4, 4.4],
+          onStart() {
+            sfx.slash();
+          },
+          onMid(ctx) {
+            ctx.spawnBurst(ctx.lucasPos(), 0xc58cff);
+            ctx.nudgeLucas(0.4, 0, -9.2, Math.PI);
+            ctx.spawnBurst(ctx.lucasPos(), 0xff9a44);
+            sfx.mark();
+          },
+        },
+      },
+      {
+        id: 'ep4_corvo_wire',
+        type: 'sequence',
+        world: 'corvo',
+        cmd: 'wire',
+        freezeGray: true,
+        dangerTime: 4.6,
+        damage: 45,
+        cut: 'c23-corvo-penas',
+        cutTag: 'Sequência Final · Fio de Brasa',
+        cutTitle: 'Prender o Voo das Penas',
+        cutCopy: 'Dispare Fio de Brasa [Q] para ancorar e avançar dentro do redemoinho de penas!',
+        shot: 'Plano Sequência · Fio Cruzado',
+        objective: 'Dispare Fio de Brasa [Q]!',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'enemy', danger: true, text: 'Frente: O Corvo (Voo)' },
+        ],
+        choreography: {
+          duration: 1.25,
+          pose: 'correndo',
+          camOffset: [-5.2, 2.3, 4.5],
+          wireTarget: [0, 2.5, -10.5],
+          onStart() {
+            sfx.mark();
+          },
+        },
+      },
+      {
+        id: 'ep4_corvo_strike',
+        type: 'sequence',
+        world: 'corvo',
+        cmd: 'attack',
+        freezeGray: true,
+        dangerTime: 4.4,
+        damage: 45,
+        cut: 'c23-corvo-penas',
+        cutTag: 'Impacto · Presas Gêmeas',
+        cutTitle: 'Cortar entre as Penas!',
+        cutCopy: 'Pressione Atacar [J] para desferir o corte duplo antes que O Corvo desapareça!',
+        shot: 'Contra-Plano · Impacto de Brasa',
+        objective: 'Pressione Atacar [J] para atingir O Corvo!',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'enemy', text: 'Frente: Sombra do Corvo' },
+        ],
+        choreography: {
+          duration: 1.35,
+          pose: 'golpe',
+          camOffset: [3.4, 2.0, 4.0],
+          onStart() {
+            sfx.slash();
+          },
+          onMid(ctx) {
+            ctx.spawnBurst({ x: 0, y: 1.8, z: -9.8 }, 0xc58cff);
+            ctx.hideProp('corvo');
+            ctx.showProp('corvoLoot');
+          },
+        },
+      },
+      {
+        id: 'ep4_collect_feather',
+        type: 'sequence',
+        world: 'corvo',
+        cmd: 'interact',
+        freezeGray: true,
+        dangerTime: 0,
+        cut: 'c23-corvo-penas',
+        cutTag: 'Drop Raro · Inventário',
+        cutTitle: 'Guardar Pena do Corvo',
+        cutCopy: 'Sobrou uma pena negra intacta no chão. Pressione Interagir [F] para guardá-la.',
+        shot: 'Plano Detalhe · Pena no Chão',
+        objective: 'Pressione Interagir [F] para pegar a Pena do Corvo.',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'dagger', text: 'Chão: Pena do Corvo' },
+        ],
+        choreography: {
+          duration: 0.9,
+          pose: 'olhar',
+          onStart(ctx) {
+            ctx.hideProp('corvoLoot');
+            ctx.addInventory('pena_corvo', 1);
+            sfx.loot();
+          },
+        },
+        checkpointAfter: 'Vila · Mural R$ 1.000',
+      },
+      {
+        id: 'ep4_walk_board',
+        type: 'walk',
+        world: 'corvo',
+        targetPos: { x: 0, z: -16.8 },
+        reach: 2.5,
+        cut: 'c24-procurado',
+        cutTag: 'Desfecho · Ep 4',
+        cutTitle: 'O Mural da Vila',
+        cutCopy: 'Siga até o mural iluminado no limite da clareira para descobrir a recompensa.',
+        shot: 'Plano Aberto · Portão da Vila',
+        objective: 'Caminhe até o Mural de Procurado (-16.8m).',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas' },
+          { role: 'info', text: 'Fundo: Mural & Guildas' },
+        ],
+      },
+      {
+        id: 'ep4_wanted_poster',
+        type: 'sequence',
+        world: 'corvo',
+        cmd: 'story',
+        freezeGray: true,
+        cut: 'c24-procurado',
+        cutTag: 'Revelação · Procurado',
+        cutTitle: 'O Rosto de Lucas vale R$ 1.000',
+        cutCopy: 'Cartaz de recompensa pelo jogador das Presas Gêmeas: R$ 1.000 vivos ou mortos.',
+        shot: 'Plano Detalhe · Cartaz R$ 1.000',
+        objective: 'Avance [Enter] para ver quem está caçando Lucas.',
+        pos: [
+          { role: 'lucas', text: 'Esquerda: Lucas' },
+          { role: 'enemy', danger: true, text: 'Mural: Recompensa R$ 1.000' },
+        ],
+        choreography: {
+          duration: 0.75,
+          pose: 'olhar',
+          camOffset: [2.2, 2.3, 4.6],
+        },
+      },
+      {
+        id: 'ep4_three_guilds',
+        type: 'sequence',
+        world: 'corvo',
+        cmd: 'story',
+        freezeGray: true,
+        cut: 'c25-tres-guildas',
+        cutTag: 'Gancho · Episódio 04',
+        cutTitle: 'Três Guildas atrás de Lucas',
+        cutCopy: 'Os estandartes de três grandes guildas avançam na noite. Para onde Lucas deve correr agora?',
+        shot: 'Plano Geral · Três Estandartes',
+        objective: 'Avance [Enter] para concluir os episódios 2–4.',
+        pos: [
+          { role: 'lucas', text: 'Centro: Lucas (Nv 4)' },
+          { role: 'enemy', danger: true, text: 'Cerco: 3 Guildas' },
+        ],
+        choreography: {
+          duration: 1.0,
+          pose: 'ninja',
+          camOffset: [6.0, 3.8, 8.8],
+          onStart(ctx) {
+            ctx.gainXp(280);
+            sfx.xp();
+          },
+        },
+      },
+    ],
+    xpSummary: {
+      kicker: 'Fase 3 Concluída · Episódio 04',
+      title: 'Sobreviveu ao Corvo!',
+      newLevel: 4,
+      hpGain: 40,
+      enGain: 30,
+      xpBonus: 280,
+      lootText: 'Relíquia coletada: Pena do Corvo · Recompensa na vila: R$ 1.000 · Cerco das Três Guildas.',
+      hasWolfSellChoice: false,
+      isFinal: true,
+    },
+  },
+];
+
+// ---------- Runtime Game State ----------
+const state = {
+  running: false,
+  visible: true,
+  mode: 'IDLE', // 'IDLE' | 'WALK' | 'SEQUENCE' | 'PLAY_ACTION' | 'DEAD' | 'XP' | 'FINISH'
+  phaseIndex: 0,
+  stepIndex: 0,
+  currentWorld: null,
+  hp: 100,
+  maxHp: 100,
+  en: 50,
+  maxEn: 50,
+  xp: 0,
+  xpNeed: 100,
+  playerLevel: 1,
+  money: 0,
+  equipment: 'none',
+  inventory: [],
+  selectedInvId: null,
+  abilities: [],
+  checkpoint: null,
+  checkpointName: 'Entrada na Floresta',
+  dangerLeft: 0,
+  dangerTotal: 0,
+  freezeGray: false,
+  cameraMode: 'auto',
+  slowMo: false,
+  wolfSoldInXp: false,
+  hitsTakenTotal: 0,
+  choreo: null,
+};
+
+// ---------- Three.js State ----------
+let renderer = null;
+let scene = null;
+let camera = null;
+let pivot = null;
+let lucas = null;
+let world = null;
+let yaw = Math.PI;
+let requestId = 0;
+let lastTime = 0;
+let elapsed = 0;
+let isSoftwareGl = false;
+
+const pressedMoves = new Map();
+const cameraAim = new T.Vector3(0, 2.3, -1);
+const cameraPosSmooth = new T.Vector3(0, 4.5, 8);
+const look = new T.Vector3();
+
+function say(text) {
+  ui.status.textContent = text;
 }
 
-function saveCheckpoint() {
-  checkpoint={sceneIndex,stepIndex,played,equipment,fangs,feathers,x:pivot.position.x,z:pivot.position.z};
+function getProfileName() {
+  if (window.__brasaProfile?.name) return String(window.__brasaProfile.name).trim().toUpperCase();
+  const bannerName = document.querySelector('#player-banner .pb-name')?.textContent?.trim();
+  if (bannerName) return bannerName.toUpperCase();
+  try {
+    const saved = JSON.parse(localStorage.getItem('brasa_profile') || 'null');
+    if (saved?.name) return String(saved.name).trim().toUpperCase();
+  } catch {
+    // Ignore storage parse error
+  }
+  return 'LUCAS';
 }
 
-function pauseInput() {
-  playing=false;
-  pressed.clear();
-  ui.controls.hidden=true;
+window.addEventListener('brasa-profile', () => {
+  if (ui.playerName) ui.playerName.textContent = getProfileName();
+});
+
+// ---------- Inventory & Stats Helpers ----------
+function cloneDeep(obj) {
+  return JSON.parse(JSON.stringify(obj));
 }
 
-function returnToPlay() {
-  playing=true;
-  ui.controls.hidden=false;
-  ui.canvas.focus({preventScroll:true});
-  resume();
+function addInventory(itemId, qty = 1, embedded = false) {
+  const existing = state.inventory.find((entry) => entry.id === itemId);
+  if (existing) {
+    existing.qty += qty;
+    if (embedded) existing.embedded = true;
+  } else if (state.inventory.length < MAX_SLOTS) {
+    state.inventory.push({ id: itemId, qty, embedded });
+  }
+  if (!state.selectedInvId) state.selectedInvId = itemId;
+  renderTopbar();
+  renderLootStrip();
+  if (!ui.invOverlay.hidden) renderInventoryModal();
 }
 
-function openLesson(id) {
-  const lesson=lessons[id];
-  seen.add(id);
-  pauseInput();
-  ui['lesson-title'].textContent=lesson.title;
-  ui['lesson-copy'].textContent=lesson.text;
-  ui['lesson-video'].src='assets/aventura/tutorial-'+id+'.mp4';
-  ui.lesson.hidden=false;
-  ui['lesson-title'].focus({preventScroll:true});
-  ui['lesson-video'].play().catch(()=>{});
+function consumeItem(itemId, qty = 1) {
+  const idx = state.inventory.findIndex((entry) => entry.id === itemId);
+  if (idx < 0) return;
+  state.inventory[idx].qty -= qty;
+  if (state.inventory[idx].qty <= 0) state.inventory.splice(idx, 1);
+  if (state.selectedInvId === itemId) state.selectedInvId = state.inventory[0]?.id || null;
+  renderTopbar();
+  renderLootStrip();
 }
 
-function openBag() {
-  if (!playing || moveAction || transition || reaction) return;
-  pauseInput();
-  const level=chapter().number===2?(fangs?2:1):chapter().number===3?2:3;
-  const items=[];
-  if (fangs) items.push({name:'Presa de Cinzas',amount:fangs});
-  if (feathers) items.push({name:'Pena do Corvo',amount:feathers});
-  ui['bag-level'].textContent='Assassino · Nível '+level+' · '+items.length+'/12 espaços';
-  ui['bag-equipped'].textContent='Equipado · '+({none:'Nenhuma arma',rusty:'Adaga enferrujada',twins:'Presas Gêmeas'}[equipment]);
-  ui['bag-slots'].replaceChildren(...Array.from({length:12},(_,index)=>{
-    const item=document.createElement('li');
-    item.textContent=items[index]?items[index].name+' × '+items[index].amount:'Vazio';
-    item.dataset.filled=String(Boolean(items[index]));
+function addAbility(label) {
+  if (!state.abilities.includes(label)) state.abilities.push(label);
+  if (!ui.invOverlay.hidden) renderInventoryModal();
+}
+
+function setEquipment(eq) {
+  state.equipment = eq;
+  if (lucas) lucas.showEquipment(eq);
+}
+
+function gainXp(amount) {
+  state.xp += amount;
+  while (state.xp >= state.xpNeed) {
+    state.xp -= state.xpNeed;
+    state.xpNeed = Math.round(state.xpNeed * 1.45);
+  }
+  renderTopbar();
+}
+
+// ---------- CanvasTexture Builders (matching index_32f93846.html) ----------
+function makeSkyTexture(stops) {
+  const c = document.createElement('canvas');
+  c.width = 8;
+  c.height = 512;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  for (const [offset, color] of stops) grad.addColorStop(offset, color);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 8, 512);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+function makeTrailTextures(palette) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 1024;
+  const g = c.getContext('2d');
+  const W = 512;
+  const H = 1024;
+  const u = W / 16;
+  let sem = 7;
+  const rnd = () => ((sem = (sem * 16807) % 2147483647) / 2147483647);
+
+  g.fillStyle = palette.grassBase;
+  g.fillRect(0, 0, W, H);
+
+  if (palette.grassBlades) {
+    for (let i = 0; i < 4200; i++) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      g.strokeStyle = palette.grassBlades[i % palette.grassBlades.length];
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + (rnd() - 0.5) * 4, y - 5 - rnd() * 6);
+      g.stroke();
+    }
+  }
+
+  const grassCanvas = document.createElement('canvas');
+  grassCanvas.width = 256;
+  grassCanvas.height = 256;
+  grassCanvas.getContext('2d').drawImage(c, 0, 0, 256, 256, 0, 0, 256, 256);
+  const grassTex = new T.CanvasTexture(grassCanvas);
+  grassTex.wrapS = grassTex.wrapT = T.RepeatWrapping;
+  grassTex.repeat.set(38, 38);
+  grassTex.colorSpace = T.SRGBColorSpace;
+
+  const x0 = W / 2 - 2.1 * u;
+  const x1 = W / 2 + 2.1 * u;
+  g.fillStyle = palette.dirtBed;
+  g.fillRect(x0 - 8, 0, x1 - x0 + 16, H);
+
+  for (let y = -28; y < H + 28; y += 26) {
+    let x = x0 + (Math.floor(y / 26) % 2) * 16;
+    while (x < x1 - 6) {
+      const w = 22 + rnd() * 16;
+      const h = 21 + rnd() * 5;
+      const cc = palette.stones[Math.floor(rnd() * palette.stones.length)];
+      for (const dy of [0, H, -H]) {
+        g.fillStyle = palette.mortar;
+        g.beginPath();
+        g.roundRect(x, y + dy, Math.min(w, x1 - x), h, 6);
+        g.fill();
+        g.fillStyle = cc;
+        g.beginPath();
+        g.roundRect(x + 1, y + dy + 1, Math.min(w, x1 - x) - 3, h - 3, 5);
+        g.fill();
+        g.fillStyle = 'rgba(255,240,220,.16)';
+        g.beginPath();
+        g.roundRect(x + 3, y + dy + 2, Math.min(w, x1 - x) * 0.45, 3, 2);
+        g.fill();
+      }
+      x += w + 3;
+    }
+  }
+
+  const roadTex = new T.CanvasTexture(c);
+  roadTex.wrapT = T.RepeatWrapping;
+  roadTex.repeat.set(1, 5);
+  roadTex.colorSpace = T.SRGBColorSpace;
+  return { grassTex, roadTex };
+}
+
+// ---------- Procedural 2.5D Scenarios (matching index_32f93846.html look) ----------
+function buildWorld(worldId) {
+  const palettes = {
+    floresta: {
+      sky: [[0, '#33264d'], [0.14, '#5c3a62'], [0.28, '#b66a63'], [0.36, '#e7a274'], [0.46, '#d39173'], [1, '#c98872']],
+      fogColor: 0xc98872,
+      fogNear: 20,
+      fogFar: 64,
+      grassBase: '#5f8a3e',
+      grassBlades: ['#6f9b48', '#54793a', '#7fa955', '#4b6e33'],
+      dirtBed: '#7c6248',
+      mortar: '#4e4038',
+      stones: ['#a1958b', '#8e837b', '#b2a69a', '#968a80'],
+      glow: 0xffbe64,
+    },
+    vila: {
+      sky: [[0, '#0f1328'], [0.35, '#1d2547'], [0.7, '#34365b'], [1, '#4c3e55']],
+      fogColor: 0x2a2b46,
+      fogNear: 18,
+      fogFar: 58,
+      grassBase: '#3f3640',
+      grassBlades: ['#4b414c', '#352e37'],
+      dirtBed: '#534549',
+      mortar: '#2b2229',
+      stones: ['#78696f', '#6b5e66', '#847478'],
+      glow: 0xffa255,
+    },
+    mina: {
+      sky: [[0, '#0b0c19'], [0.45, '#16182c'], [1, '#262540']],
+      fogColor: 0x1b1c32,
+      fogNear: 14,
+      fogFar: 52,
+      grassBase: '#252336',
+      grassBlades: ['#2e2c42', '#1f1d2e'],
+      dirtBed: '#353147',
+      mortar: '#181624',
+      stones: ['#56506c', '#4a455e', '#625c7a'],
+      glow: 0x71e8ec,
+    },
+    forja: {
+      sky: [[0, '#1f121b'], [0.35, '#472126'], [0.75, '#7c392d'], [1, '#9e5339']],
+      fogColor: 0x5c302b,
+      fogNear: 16,
+      fogFar: 56,
+      grassBase: '#3b2c2f',
+      grassBlades: ['#4a373a', '#312527'],
+      dirtBed: '#59423c',
+      mortar: '#2a1d1c',
+      stones: ['#78615c', '#69534f', '#887169'],
+      glow: 0xff8f44,
+    },
+    corvo: {
+      sky: [[0, '#1d1532'], [0.24, '#412854'], [0.45, '#894b66'], [0.7, '#b56a6f'], [1, '#684461']],
+      fogColor: 0x523654,
+      fogNear: 16,
+      fogFar: 58,
+      grassBase: '#45523b',
+      grassBlades: ['#526146', '#3a4632', '#5f6f51'],
+      dirtBed: '#5c4b47',
+      mortar: '#332829',
+      stones: ['#827574', '#716566', '#8f8280'],
+      glow: 0xc58cff,
+    },
+  };
+
+  const pal = palettes[worldId] || palettes.floresta;
+  const skyTex = makeSkyTexture(pal.sky);
+  const { grassTex, roadTex } = makeTrailTextures(pal);
+
+  const group = new T.Group();
+  const materials = new Map();
+  const geometries = {
+    box: new T.BoxGeometry(1, 1, 1),
+    cone: new T.ConeGeometry(1, 1, 5),
+    rock: new T.DodecahedronGeometry(1),
+    sphere: new T.SphereGeometry(1, 16, 12),
+    crystal: new T.OctahedronGeometry(1),
+    trunk: new T.CylinderGeometry(0.73, 1, 1, 7),
+    ring: new T.TorusGeometry(1, 0.07, 8, 26),
+    blade: new T.ConeGeometry(0.08, 0.52, 4),
+    daggerBlade: new T.ConeGeometry(0.11, 0.65, 4),
+  };
+
+  function makeMat(color, lit = false) {
+    const key = color + ':' + lit;
+    if (!materials.has(key)) {
+      materials.set(
+        key,
+        lit ? new T.MeshBasicMaterial({ color }) : new T.MeshLambertMaterial({ color, flatShading: true })
+      );
+    }
+    return materials.get(key);
+  }
+
+  function addStatic(kind, color, position, size, lit = false) {
+    const item = new T.Mesh(geometries[kind], makeMat(color, lit));
+    item.position.set(...position);
+    item.scale.set(...size);
+    group.add(item);
     return item;
-  }));
-  ui.bag.hidden=false;
-  ui['bag-title'].focus({preventScroll:true});
+  }
+
+  let seed = 85 + worldId.length * 17;
+  const random = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  // Ground + Textured Cobblestone Road (matching index_32f93846.html!)
+  const fieldMat = new T.MeshLambertMaterial({ map: grassTex });
+  const roadMat = new T.MeshLambertMaterial({ map: roadTex });
+  const fieldMesh = new T.Mesh(new T.PlaneGeometry(160, 160), fieldMat);
+  fieldMesh.rotation.x = -Math.PI / 2;
+  fieldMesh.position.set(0, -0.01, -10);
+  group.add(fieldMesh);
+
+  const roadMesh = new T.Mesh(new T.PlaneGeometry(4.4, 96), roadMat);
+  roadMesh.rotation.x = -Math.PI / 2;
+  roadMesh.position.set(0, 0.004, -10);
+  group.add(roadMesh);
+
+  const props = {};
+  const animated = [];
+
+  // Stylized tufts & ember buds along the cobblestone road edge (like index_32f93846.html)
+  if (worldId === 'floresta' || worldId === 'corvo') {
+    const tuftColors = worldId === 'floresta' ? [0x6f9b48, 0x557c3a, 0x86b25a] : [0x506144, 0x3d4a35, 0x677a56];
+    const stemColor = worldId === 'floresta' ? 0x4f7a34 : 0x3b4d32;
+    const emberColor = worldId === 'floresta' ? 0xff8a3a : 0xd68fff;
+    for (let i = 0; i < 66; i++) {
+      const side = random() < 0.5 ? -1 : 1;
+      const gx = side * (2.35 + random() * 5.2);
+      const gz = 10 - random() * 44;
+      const t = random();
+      if (t < 0.58) {
+        for (let k = 0; k < 5; k++) {
+          const b = addStatic('blade', tuftColors[k % 3], [gx + (random() - 0.5) * 0.35, 0.22, gz + (random() - 0.5) * 0.35], [1, 0.8 + random() * 0.5, 1]);
+          b.rotation.set((random() - 0.5) * 0.5, 0, (random() - 0.5) * 0.5);
+        }
+      } else if (t < 0.82) {
+        const pebble = addStatic('rock', 0x9a8f88, [gx, 0.08, gz], [0.22 + random() * 0.2, 0.14, 0.2 + random() * 0.2]);
+        pebble.rotation.set(random(), random(), 0);
+      } else {
+        for (let k = 0; k < 2; k++) {
+          const ox = gx + (random() - 0.5) * 0.35;
+          const oz = gz + (random() - 0.5) * 0.35;
+          addStatic('trunk', stemColor, [ox, 0.28, oz], [0.02, 0.55, 0.02]);
+          addStatic('sphere', emberColor, [ox, 0.58, oz], [0.06, 0.045, 0.06], true);
+        }
+      }
+    }
+  }
+
+  if (worldId === 'floresta') {
+    for (let i = 0; i < 42; i++) {
+      const side = i % 2 ? 1 : -1;
+      const x = side * (4.6 + random() * 16);
+      const z = 12 - random() * 52;
+      const h = 7 + random() * 12;
+      const thick = 0.5 + random() * 0.65;
+      addStatic('trunk', i % 3 ? 0x5c4734 : 0x765c43, [x, h * 0.45, z], [thick, h, thick]);
+      addStatic('sphere', i % 3 ? 0x3b633c : 0x5a8248, [x, h * 0.86, z], [3.2, 3.1, 2.5]);
+      if (i % 4 === 0) addStatic('sphere', 0xffcd78, [x * 0.7, 0.9 + random() * 3.5, z], [0.045, 0.045, 0.045], true);
+    }
+    for (let i = 0; i < 7; i++) {
+      const ray = addStatic('box', 0xf6b984, [-12 + i * 2, 7.5, 4 - i * 5], [0.04, 14, 0.75], true);
+      ray.rotation.x = 0.35;
+    }
+    // Iconic Branch Tree on the left edge of trail at z = -15.0 for jump+throw!
+    addStatic('trunk', 0x6b4e38, [-4.3, 4.4, -15.0], [0.85, 9.2, 0.85]);
+    const branch = addStatic('trunk', 0x7d5d42, [-2.35, 3.1, -15.0], [0.34, 4.4, 0.34]);
+    branch.rotation.z = -1.38;
+    addStatic('sphere', 0x456e3f, [-4.3, 8.6, -15.0], [3.2, 2.6, 2.8]);
+    addStatic('sphere', 0x58854b, [-2.4, 4.4, -15.2], [1.45, 0.85, 1.35]);
+  } else if (worldId === 'vila' || worldId === 'forja') {
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 ? 1 : -1;
+      const z = 4 - Math.floor(i / 2) * 6;
+      const x = side * (6.1 + random() * 0.65);
+      const h = 4 + random() * 1.5;
+      addStatic('box', i % 3 ? 0xb98c66 : 0xd1ac7e, [x, h * 0.5, z], [3.6, h, 4.2]);
+      addStatic('cone', i % 2 ? 0x773f47 : 0x524359, [x, h + 0.8, z], [3.35, 2.4, 3.35]).rotation.y = Math.PI / 4;
+      for (const dz of [-1.25, 1.25]) {
+        addStatic('box', 0x422e38, [x - side * 1.83, h * 0.52, z + dz], [0.13, h, 0.18]);
+        addStatic('box', 0xffbf63, [x - side * 1.94, 2.55, z + dz * 0.67], [0.11, 0.65, 0.65], true);
+        addStatic('box', 0x664132, [x - side * 2, 2.55, z + dz * 0.67], [0.12, 0.7, 0.075]);
+      }
+      addStatic('box', 0x513840, [x - side * 1.86, 0.85, z], [0.12, 1.7, 0.76]);
+      addStatic('box', 0xe9984d, [x - side * 2.6, 2, z], [0.19, 0.24, 0.19], true);
+    }
+    addStatic('box', 0x736276, [0, 4, -25], [3, 8, 3]);
+    addStatic('cone', 0x563950, [0, 9.2, -25], [2.5, 2.6, 2.5]).rotation.y = Math.PI / 4;
+    addStatic('sphere', 0xffdc94, [0, 6, -23.42], [0.67, 0.67, 0.08], true);
+    addStatic('sphere', 0xffe5b2, [-14, 16, -28], [2.2, 2.2, 2.2], true);
+  } else if (worldId === 'mina') {
+    for (let i = 0; i < 42; i++) {
+      const x = (i % 2 ? 1 : -1) * (5 + random() * 12);
+      const z = 10 - random() * 48;
+      const h = 2 + random() * 7;
+      addStatic('rock', i % 3 ? 0x45435c : 0x56576e, [x, h * 0.39, z], [1.4 + random() * 2, h * 0.7, 1.6 + random() * 2]).rotation.y =
+        random() * 6;
+      if (i % 3 === 0) {
+        const pt = addStatic('crystal', i % 2 ? 0x6ce0ed : 0x759ae4, [x * 0.85, 1.1, z], [0.45, 1.2 + random(), 0.52], true);
+        pt.rotation.z = (random() - 0.5) * 0.42;
+      }
+    }
+    addStatic('box', 0x090810, [0, 0.02, -13.2], [7.2, 0.2, 2.4], true); // Chasm
+    addStatic('box', 0x58e0f5, [0, 3.8, -18.0], [0.18, 0.18, 4.6], true); // Anchor
+  } else if (worldId === 'corvo') {
+    for (let i = 0; i < 40; i++) {
+      const side = i % 2 ? 1 : -1;
+      const x = side * (4.6 + random() * 15);
+      const z = 12 - random() * 52;
+      const h = 7 + random() * 12;
+      addStatic('trunk', 0x382d42, [x, h * 0.45, z], [0.55, h, 0.55]);
+      addStatic('sphere', 0x2c203b, [x, h * 0.85, z], [3.1, 3.0, 2.4]);
+      if (i % 4 === 0) addStatic('box', 0x16121b, [(random() - 0.5) * 8, 1.4 + random() * 3, z], [0.06, 0.25, 0.14], true);
+    }
+    addStatic('sphere', 0xc8a4ff, [12, 15, -28], [2.4, 2.4, 2.4], true);
+  }
+
+  // Batch static scene geometry with InstancedMesh
+  const batches = new Map();
+  for (const item of group.children) {
+    if (item === fieldMesh || item === roadMesh) continue;
+    const key = item.geometry.id + ':' + item.material.id;
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(item);
+  }
+  for (const items of batches.values()) {
+    if (items.length < 2) continue;
+    const batch = new T.InstancedMesh(items[0].geometry, items[0].material, items.length);
+    items.forEach((item, idx) => {
+      item.updateMatrix();
+      batch.setMatrixAt(idx, item.matrix);
+      group.remove(item);
+    });
+    group.add(batch);
+  }
+
+  // Dynamic Props Helper
+  function makePropGroup(name, x, z, visible = true) {
+    const pg = new T.Group();
+    pg.position.set(x, 0, z);
+    pg.visible = visible;
+    group.add(pg);
+    props[name] = pg;
+    return {
+      group: pg,
+      part(kind, color, pos, size, lit = false) {
+        const m = new T.Mesh(geometries[kind], makeMat(color, lit));
+        m.position.set(...pos);
+        m.scale.set(...size);
+        pg.add(m);
+        return m;
+      },
+    };
+  }
+
+  const ring = new T.Mesh(geometries.ring, makeMat(pal.glow, true));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(0, 0.06, -6.5);
+  ring.scale.set(0.95, 0.95, 1);
+  ring.visible = false;
+  group.add(ring);
+
+  // Thrown & Embedded 3D Dagger + Wire Filament + Particle Pool
+  const thrownDagger = new T.Group();
+  const tdHandle = new T.Mesh(geometries.box, makeMat(0x5c3728));
+  tdHandle.scale.set(0.08, 0.3, 0.08);
+  const tdBlade = new T.Mesh(geometries.daggerBlade, makeMat(0xdce6f0, true));
+  tdBlade.position.y = 0.44;
+  const tdEmber = new T.Mesh(geometries.sphere, makeMat(0xff9b44, true));
+  tdEmber.position.y = 0.35;
+  tdEmber.scale.set(0.11, 0.25, 0.11);
+  thrownDagger.add(tdHandle, tdBlade, tdEmber);
+  thrownDagger.visible = false;
+  group.add(thrownDagger);
+
+  const wireBeam = new T.Mesh(geometries.trunk, makeMat(0xff9e44, true));
+  wireBeam.visible = false;
+  group.add(wireBeam);
+
+  const bursts = [];
+  for (let i = 0; i < 20; i++) {
+    const bm = new T.Mesh(geometries.sphere, makeMat(0xffa048, true));
+    bm.visible = false;
+    bm.scale.setScalar(0.09);
+    group.add(bm);
+    bursts.push({ mesh: bm, vel: new T.Vector3(), life: 0 });
+  }
+
+  if (worldId === 'floresta') {
+    const chest = makePropGroup('chest', 0, -6.5, true);
+    chest.part('box', 0x775035, [0, 0.42, 0], [1.3, 0.78, 1.04]);
+    const lid = chest.part('box', 0x946744, [0, 0.88, 0], [1.37, 0.26, 1.1]);
+    chest.part('box', 0x617447, [0, 0.96, 0], [1.12, 0.1, 0.83]);
+    chest.part('box', 0xdfac58, [0.66, 0.57, 0], [0.09, 0.24, 0.22], true);
+    props.chestLid = lid;
+
+    const wolf = makePropGroup('wolf', 0, -17.2, true);
+    wolf.part('rock', 0x667078, [0, 1.42, 0.12], [0.7, 0.66, 1.53]);
+    wolf.part('rock', 0x899091, [0, 1.64, 0.94], [0.77, 0.84, 0.63]);
+    wolf.part('rock', 0x747d80, [0, 1.96, 1.47], [0.52, 0.51, 0.61]);
+    wolf.part('box', 0xa0a39c, [0, 1.76, 1.98], [0.54, 0.27, 0.55]);
+    for (const side of [-1, 1]) {
+      wolf.part('cone', 0x70747d, [side * 0.37, 2.57, 1.28], [0.27, 0.78, 0.24]).rotation.z = -side * 0.15;
+      wolf.part('sphere', 0xffc641, [side * 0.42, 2.04, 1.76], [0.12, 0.067, 0.13], true);
+      for (const zLeg of [-0.77, 0.69]) {
+        wolf.part('trunk', 0x666571, [side * 0.39, 0.73, zLeg], [0.17, 1.34, 0.23]);
+        wolf.part('rock', 0x40434e, [side * 0.39, 0.18, zLeg + 0.13], [0.25, 0.22, 0.34]);
+      }
+      for (let k = 0; k < 3; k++) {
+        const fis = wolf.part('box', 0xff8a45, [side * (0.66 - k * 0.036), 1.5 + k * 0.15, -0.34 + k * 0.27], [0.06, 0.035, 0.29], true);
+        fis.rotation.x = k % 2 ? -0.48 : 0.46;
+      }
+    }
+    wolf.part('cone', 0x565c69, [0, 1.39, -1.64], [0.4, 1.42, 0.4]).rotation.x = -1.05;
+
+    const loot = makePropGroup('wolfLoot', 0, -15.5, false);
+    const lOrb = loot.part('crystal', 0xff9b4a, [0, 1.0, 0], [0.35, 0.55, 0.35], true);
+    animated.push(lOrb);
+  } else if (worldId === 'vila') {
+    const smith = makePropGroup('smith', 0, -12.8, true);
+    smith.part('box', 0x432b2d, [0, 0.55, 0], [1.4, 1.0, 1.0]);
+    smith.part('box', 0xff8c42, [0, 1.15, 0], [0.8, 0.35, 0.6], true);
+    const orb = smith.part('sphere', 0xffc56e, [0, 2.0, 0], [0.32, 0.32, 0.32], true);
+    animated.push(orb);
+  } else if (worldId === 'mina') {
+    const giant = makePropGroup('giant', 0, -13.4, true);
+    giant.part('rock', 0x4b445e, [0, 1.7, 0], [2.4, 2.4, 1.8]);
+    giant.part('rock', 0x5b5272, [0, 3.6, 0.3], [1.2, 1.2, 1.1]);
+    giant.part('rock', 0x4b445e, [-2.5, 2.0, 0.2], [0.9, 2.1, 0.9]);
+    giant.part('rock', 0x4b445e, [2.5, 2.0, 0.2], [0.9, 2.1, 0.9]);
+    const eyeL = giant.part('sphere', 0x3b354b, [-0.45, 3.8, 1.25], [0.22, 0.14, 0.15], true);
+    const eyeR = giant.part('sphere', 0x3b354b, [0.45, 3.8, 1.25], [0.22, 0.14, 0.15], true);
+    props.giantEyes = [eyeL, eyeR];
+
+    const brasa = makePropGroup('brasaCore', 0, -10.5, true);
+    brasa.part('rock', 0x3f3952, [0, 0.45, 0], [0.9, 0.9, 0.9]);
+    const core = brasa.part('crystal', 0xff7b38, [0, 1.35, 0], [0.48, 0.65, 0.48], true);
+    animated.push(core);
+  } else if (worldId === 'forja') {
+    const anvil = makePropGroup('anvil', 0, -11.0, true);
+    anvil.part('box', 0x3f2d2c, [0, 0.45, 0], [1.2, 0.9, 0.9]);
+    anvil.part('box', 0x2e2932, [0, 1.05, 0], [1.1, 0.35, 0.6]);
+    const gem = anvil.part('crystal', 0xff9f45, [0, 1.65, 0], [0.35, 0.5, 0.35], true);
+    animated.push(gem);
+
+    const dummies = makePropGroup('dummies', 0, -16.0, true);
+    for (const sx of [-1.45, 1.45]) {
+      dummies.part('trunk', 0x6b4e38, [sx, 0.95, 0], [0.16, 1.9, 0.16]);
+      dummies.part('box', 0x9e7a52, [sx, 1.35, 0], [1.2, 0.22, 0.22]);
+      dummies.part('sphere', 0xc7a372, [sx, 1.95, 0], [0.32, 0.36, 0.32]);
+    }
+  } else if (worldId === 'corvo') {
+    const corvo = makePropGroup('corvo', 0, -9.8, true);
+    corvo.part('cone', 0x17111c, [0, 1.35, 0], [0.95, 2.7, 0.95]);
+    corvo.part('sphere', 0x140e18, [0, 2.65, 0], [0.42, 0.46, 0.42]);
+    corvo.part('sphere', 0xdf82ff, [-0.15, 2.68, 0.36], [0.08, 0.05, 0.08], true);
+    corvo.part('sphere', 0xdf82ff, [0.15, 2.68, 0.36], [0.08, 0.05, 0.08], true);
+
+    const cLoot = makePropGroup('corvoLoot', 0, -10.2, false);
+    const feather = cLoot.part('box', 0xd69cff, [0, 1.0, 0], [0.14, 0.65, 0.06], true);
+    animated.push(feather);
+
+    const board = makePropGroup('board', 0, -17.2, true);
+    board.part('trunk', 0x5c3e2c, [-1.2, 1.1, 0], [0.16, 2.2, 0.16]);
+    board.part('trunk', 0x5c3e2c, [1.2, 1.1, 0], [0.16, 2.2, 0.16]);
+    board.part('box', 0x875f44, [0, 1.55, 0], [2.7, 1.35, 0.14]);
+    board.part('box', 0xf3dfc1, [0, 1.55, 0.11], [1.15, 1.05, 0.05], true);
+    board.part('box', 0xd94343, [-2.7, 2.2, -1.8], [0.75, 2.4, 0.12], true);
+    board.part('box', 0x45b8e8, [0, 2.4, -2.2], [0.85, 2.6, 0.12], true);
+    board.part('box', 0xf2ad5c, [2.7, 2.2, -1.8], [0.75, 2.4, 0.12], true);
+  }
+
+  return {
+    group,
+    ring,
+    props,
+    animated,
+    thrownDagger,
+    wireBeam,
+    bursts,
+    skyTex,
+    fogColor: pal.fogColor,
+    fogNear: pal.fogNear,
+    fogFar: pal.fogFar,
+    dispose() {
+      skyTex.dispose();
+      grassTex.dispose();
+      roadTex.dispose();
+      fieldMat.dispose();
+      roadMat.dispose();
+      fieldMesh.geometry.dispose();
+      roadMesh.geometry.dispose();
+      for (const item of group.children) {
+        if (item.isInstancedMesh) item.dispose();
+      }
+      for (const geo of Object.values(geometries)) geo.dispose();
+      for (const mat of materials.values()) mat.dispose();
+    },
+  };
 }
 
-function sizeRenderer() {
-  const {clientWidth:width,clientHeight:height}=ui.stage;
-  if (!width || !height || ui.canvas.hidden) return;
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4,1000/width,860/height));
-  renderer.setSize(width,height,false);
-  camera.aspect=width/height;
-  camera.fov=width<600?55:45;
-  camera.updateProjectionMatrix();
-  if (world && !playing) paint(0);
-}
-
-function refreshObjective() {
-  const next=currentStep();
-  ui.step.textContent='Cena '+(sceneIndex+1)+' de '+chapter().scenes.length;
-  ui.objective.textContent=next.prompt;
-  ui.action.textContent=marked?'Ativar Marca de Brasa':next.action;
-  ui.action.disabled=false;
-  ui.action.classList.toggle('in-reach',inReach() && lessonReady());
-}
-
-function loadScene(index, restore) {
-  sceneIndex=index;
-  stepIndex=restore?.stepIndex ?? 0;
-  transition=0;
-  moveAction=null;
-  elapsed=0;
-  marked=false;
-  reactionCooldown=0;
-  dagger.visible=false;
-  magma.visible=false;
-  clearCue();
-  pressed.clear();
+function loadWorld(worldId, force = false) {
+  if (!force && state.currentWorld === worldId && world) return;
   if (world) {
     scene.remove(world.group);
     world.dispose();
   }
-  const currentZone=zone();
-  const targets=currentZone.targets.map((step,index)=>({...step,locked:index!==stepIndex}));
-  world=buildWorld(T,{...currentZone,targets});
-  world.markers.forEach((marker,index)=>{
-    marker.done=index<stepIndex;
-    if (marker.done) {
-      marker.ring.visible=false;
-      marker.shape.visible=currentZone.targets[index].kind==='chest';
-    }
-  });
+  world = buildWorld(worldId);
   scene.add(world.group);
-  const sky=world.colors.sky;
-  scene.background=new T.Color(sky);
-  scene.fog=new T.FogExp2(sky,.029);
-  pivot.position.set(restore?.x ?? 0,0,restore?.z ?? 2.8);
-  yaw=Math.PI;
-  pivot.rotation.y=yaw;
-  lucas.showEquipment(equipment);
-  ui.stage.dataset.zone=currentZone.id;
-  ui.chapter.textContent='Episódio '+chapter().number;
-  ui.zone.textContent=currentZone.name;
-  refreshObjective();
-  updateHealth();
-  if (!restore) saveCheckpoint();
-  paint(0);
+  scene.background = world.skyTex;
+  scene.fog = new T.Fog(world.fogColor, world.fogNear, world.fogFar);
+  state.currentWorld = worldId;
+  ui.stage.dataset.zone = worldId === 'forja' ? 'vila' : worldId === 'corvo' ? 'mina' : worldId;
 }
 
-function finishChapter() {
-  const done=chapter();
-  const final=chapterIndex===chapters.length-1;
-  playing=false;
-  pressed.clear();
-  ui.hud.hidden=true;
-  ui.controls.hidden=true;
-  ui.summary.hidden=false;
-  ui.summary.style.setProperty('--summary-art','url("'+done.poster+'")');
-  ui.episode.textContent='Episódio '+String(done.number).padStart(2,'0')+' concluído';
-  ui['summary-title'].textContent=done.title;
-  ui['summary-copy'].textContent=done.ending;
-  ui.xp.textContent=done.xp;
-  ui.level.textContent=done.level;
-  ui.score.textContent=String(played);
-  ui['score-row'].hidden=false;
-  ui.inventory.replaceChildren(...done.inventory.map(name=>{
-    const item=document.createElement('li');
-    item.textContent=name;
-    return item;
-  }));
-  ui.next.hidden=final;
-  if (!final) ui.next.textContent='Ir para o episódio '+chapters[chapterIndex+1].number;
-  ui['summary-replay'].hidden=!final;
-  ui['summary-title'].focus({preventScroll:true});
-  say(final?'Aventura concluída.':'Episódio concluído.');
+// ---------- UI Rendering ----------
+function renderTopbar() {
+  ui.playerName.textContent = getProfileName();
+  ui.level.textContent = 'NÍVEL ' + state.playerLevel;
+  ui.hpText.textContent = `${Math.max(0, state.hp)} / ${state.maxHp}`;
+  ui.hpBar.style.width = `${Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100))}%`;
+  ui.enText.textContent = `${Math.max(0, state.en)} / ${state.maxEn}`;
+  ui.enBar.style.width = `${Math.max(0, Math.min(100, (state.en / state.maxEn) * 100))}%`;
+  ui.xpText.textContent = `${state.xp} / ${state.xpNeed}`;
+  ui.xpBar.style.width = `${Math.max(0, Math.min(100, (state.xp / state.xpNeed) * 100))}%`;
+  ui.invToggle.textContent = `Inventário (${state.inventory.length}/${MAX_SLOTS})`;
+  ui.checkpoint.textContent = 'Checkpoint: ' + state.checkpointName;
 }
 
-function cueNextScene() {
-  pauseInput();
-  nextScene=sceneIndex+1;
-  ui.stage.dataset.cue='next';
-  ui['transition-title'].textContent=chapter().scenes[nextScene].name;
-  ui['transition-copy'].textContent=chapter().scenes[nextScene].intro || 'A jornada de Lucas continua.';
-  ui.transition.hidden=false;
-  ui['transition-next'].focus({preventScroll:true});
+function renderLootStrip() {
+  const chips = [];
+  if (state.money > 0) chips.push(`Moedas: R$ ${state.money.toFixed(2).replace('.', ',')}`);
+  for (const item of state.inventory) {
+    const def = ITEM_DB[item.id];
+    const name = def ? def.name : item.id;
+    chips.push(item.qty > 1 ? `${item.qty}x ${name}` : name);
+  }
+  if (chips.length === 0) chips.push('Inventário vazio (0/12)');
+  ui.lootChips.replaceChildren(
+    ...chips.map((label) => {
+      const span = document.createElement('span');
+      span.className = 'adv-loot-chip';
+      span.textContent = label;
+      return span;
+    })
+  );
 }
 
-function startReaction(seconds) {
-  reaction=seconds;
-  ui.countdown.textContent='Aja em '+seconds+' s';
-  ui.countdown.hidden=false;
-  ui.stage.dataset.cue='danger';
+function renderPosPills(items = []) {
+  const els = [ui.posLeft, ui.posCenter, ui.posRight];
+  els.forEach((el, i) => {
+    const entry = items[i];
+    el.className = 'adv-pos-pill';
+    if (!entry) {
+      el.textContent = '';
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.textContent = entry.text;
+    if (entry.role === 'lucas') el.classList.add('token-lucas');
+    else if (entry.role === 'enemy') el.classList.add('token-enemy');
+    else if (entry.role === 'dagger') el.classList.add('token-dagger');
+    if (entry.danger) el.classList.add('danger');
+  });
 }
 
-function takeHit() {
-  clearCue();
-  marked=false;
-  dagger.visible=false;
-  lucas.showEquipment(equipment);
-  reactionCooldown=1.2;
-  health=Math.max(0,health-25);
-  updateHealth();
-  if (health>0) {
-    refreshObjective();
-    say('Lucas sofreu dano. Prepare o próximo comando.');
+function setCutMedia(cutSlug, replay = false) {
+  if (!cutSlug) {
+    ui.cut.hidden = true;
     return;
   }
-  pauseInput();
-  ui.stage.dataset.cue='defeat';
-  ui.defeat.hidden=false;
-  ui.retry.focus({preventScroll:true});
-  say('Lucas caiu. Retome do último checkpoint.');
+  ui.cut.hidden = false;
+  const imgSrc = `assets/jogo/${cutSlug}.webp`;
+  const vidSrc = `assets/jogo/${cutSlug}.mp4`;
+  if (ui.cutImg.getAttribute('src') !== imgSrc) ui.cutImg.src = imgSrc;
+
+  if (replay || ui.cutVideo.dataset.slug !== cutSlug) {
+    ui.cutVideo.dataset.slug = cutSlug;
+    ui.cutVideo.classList.remove('is-playing');
+    if (ui.cutVideo.getAttribute('src') !== vidSrc) ui.cutVideo.src = vidSrc;
+    else ui.cutVideo.currentTime = 0;
+    ui.cutVideo.loop = state.mode === 'WALK';
+    ui.cutVideo.play().then(
+      () => ui.cutVideo.classList.add('is-playing'),
+      () => ui.cutVideo.classList.remove('is-playing')
+    );
+  }
 }
 
-function completeStep() {
-  const marker=target();
-  const step=currentStep();
-  if (--marker.life>0) {
-    marker.shape.rotation.y+=.22;
-    say('O alvo recua. Aproxime-se e repita o golpe.');
-    return;
+ui.cutVideo.addEventListener('ended', () => {
+  if (state.freezeGray) ui.cutVideo.pause();
+});
+
+ui.cut.querySelector('.adv-cut-media')?.addEventListener('click', () => {
+  const slug = ui.cutVideo.dataset.slug;
+  if (slug) setCutMedia(slug, true);
+});
+
+function setFreezeGray(active) {
+  state.freezeGray = Boolean(active);
+  ui.stage.classList.toggle('is-frozen-gray', state.freezeGray);
+  ui.cut.classList.toggle('is-danger-beat', state.freezeGray && state.dangerTotal > 0);
+  ui.cut.classList.toggle('is-acting', state.mode === 'PLAY_ACTION');
+}
+
+function clearBlinkingButtons() {
+  for (const btn of Object.values(CMD_BUTTONS)) {
+    btn.classList.remove('is-blinking', 'in-reach');
   }
-  played++;
-  marker.done=true;
-  marker.ring.visible=false;
-  if (!step.keep && ['wolf','giant','raven','coin','rune','fang','feather'].includes(step.kind)) marker.shape.visible=false;
-  if (step.equipment) {
-    equipment=step.equipment;
-    lucas.showEquipment(equipment);
+}
+
+function renderActionDeck(activeCmd = null) {
+  clearBlinkingButtons();
+  const hasWire = state.abilities.includes('Fio de Brasa');
+  ui.cmdWire.hidden = !hasWire && activeCmd !== 'wire';
+  ui.cmdStory.hidden = activeCmd !== 'story';
+
+  if (activeCmd && CMD_BUTTONS[activeCmd]) {
+    const btn = CMD_BUTTONS[activeCmd];
+    btn.hidden = false;
+    btn.classList.add('is-blinking');
   }
-  if (step.fangs!==undefined) fangs=step.fangs;
-  if (step.feathers!==undefined) feathers=step.feathers;
-  say(step.result);
-  stepIndex++;
-  const next=target();
-  if (next) {
-    next.locked=false;
-    next.shape.visible=true;
-    next.ring.visible=true;
-    if (step.checkpoint) saveCheckpoint();
-    if (moveAction) {
-      ui.objective.textContent=currentStep().prompt;
+}
+
+function renderInventoryModal() {
+  ui.invMeta.textContent = `${state.inventory.length} / ${MAX_SLOTS} · R$ ${state.money.toFixed(2).replace('.', ',')}`;
+  const cards = [];
+  for (let i = 0; i < MAX_SLOTS; i++) {
+    const entry = state.inventory[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('role', 'listitem');
+    if (!entry) {
+      btn.className = 'inv-slot empty';
+      btn.innerHTML = `<span class="inv-slot-tag">Slot ${String(i + 1).padStart(2, '0')}</span><span class="inv-slot-name">Vazio</span>`;
+      btn.disabled = true;
     } else {
-      refreshObjective();
+      const def = ITEM_DB[entry.id] || { name: entry.id, tag: 'Item', desc: '' };
+      const isSelected = state.selectedInvId === entry.id;
+      btn.className = 'inv-slot filled' + (isSelected ? ' selected' : '') + (entry.embedded ? ' embedded' : '');
+      btn.innerHTML = `<span class="inv-slot-tag">${def.tag}</span><span class="inv-slot-name">${entry.qty > 1 ? `${entry.qty}x ` : ''}${def.name}</span>`;
+      btn.addEventListener('click', () => {
+        state.selectedInvId = entry.id;
+        renderInventoryModal();
+      });
     }
+    cards.push(btn);
+  }
+  ui.invGrid.replaceChildren(...cards);
+
+  const sel = state.inventory.find((e) => e.id === state.selectedInvId) || state.inventory[0];
+  if (sel) {
+    const def = ITEM_DB[sel.id];
+    ui.invDetail.textContent = def ? `${def.name}: ${def.desc}` : sel.id;
   } else {
-    pressed.clear();
-    ui.action.disabled=true;
-    transition=motion.matches?.15:1.05;
-    ui.objective.textContent=step.result;
+    ui.invDetail.textContent = 'Inventário vazio (0/12).';
+  }
+
+  const abils = state.abilities.length ? state.abilities : ['Nenhuma habilidade desbloqueada ainda'];
+  ui.abilities.replaceChildren(
+    ...abils.map((label) => {
+      const span = document.createElement('span');
+      span.textContent = label;
+      return span;
+    })
+  );
+}
+
+// ---------- VFX & Choreography Helpers ----------
+function spawnBurst(origin, hexColor = 0xffa048) {
+  if (!world) return;
+  for (const b of world.bursts) {
+    b.mesh.material.color.setHex(hexColor);
+    b.mesh.position.set(origin.x, origin.y + 0.6, origin.z);
+    b.vel.set((Math.random() - 0.5) * 6, 1.5 + Math.random() * 4.5, (Math.random() - 0.5) * 6);
+    b.life = 0.55 + Math.random() * 0.35;
+    b.mesh.visible = true;
   }
 }
 
-function interact() {
-  if (!playing || transition || moveAction) return;
-  if (!inReach()) return say('Aproxime Lucas do círculo luminoso.');
-  const {mode,tutorial}=currentStep();
-  if (tutorial && !seen.has(tutorial)) return openLesson(tutorial);
-  if (!mode) return completeStep();
-  if (['dodge','jump','mark'].includes(mode) && !reaction) return say('Aguarde o sinal para agir.');
-  const {x,z}=target();
-  yaw=Math.atan2(x-pivot.position.x,z-pivot.position.z);
-  const action=mode==='mark'?(marked?'blink':'throw'):mode;
-  const duration={dodge:.48,jump:.82,throw:.55,blink:.46,attack:.9}[action];
-  moveAction={mode:action,duration,left:duration,applied:false,x:pivot.position.x,z:pivot.position.z};
-  ui.action.disabled=true;
+function updateWireBeam(fromVec, toVec, active) {
+  if (!world?.wireBeam) return;
+  if (!active) {
+    world.wireBeam.visible = false;
+    return;
+  }
+  const dist = fromVec.distanceTo(toVec);
+  const mid = fromVec.clone().add(toVec).multiplyScalar(0.5);
+  world.wireBeam.position.copy(mid);
+  world.wireBeam.scale.set(0.055, dist, 0.055);
+  world.wireBeam.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), toVec.clone().sub(fromVec).normalize());
+  world.wireBeam.visible = true;
 }
 
-function updateAction(dt) {
-  const action=moveAction;
-  action.left-=dt;
-  const done=1-Math.max(0,action.left)/action.duration;
-  if (action.mode==='jump' && !motion.matches) pivot.position.y=1.15*Math.sin(Math.PI*done);
-  if (action.mode==='dodge') pivot.position.x=action.x+1.35*done;
-  if (action.mode==='throw') {
-    dagger.visible=true;
-    const mark=target();
-    dagger.position.set(T.MathUtils.lerp(action.x,mark.x,done),1.35+Math.sin(done*Math.PI)*.85,T.MathUtils.lerp(action.z,mark.z,done));
-    dagger.rotation.x=done*Math.PI*3;
-  }
-  if (!action.applied && done>=.7 && !['throw','blink'].includes(action.mode)) {
-    action.applied=true;
-    clearCue();
-    completeStep();
-  }
-  if (action.left>0) return;
-  pivot.position.y=0;
-  moveAction=null;
-  if (action.mode==='throw') {
-    marked=true;
-    lucas.showEquipment('none');
-    startReaction(3);
-    say('Marca acesa. Volte para a adaga em até 3 segundos.');
-  }
-  if (action.mode==='blink') {
-    const mark=target();
-    pivot.position.set(mark.x-.85,0,mark.z+.6);
-    marked=false;
-    dagger.visible=false;
-    clearCue();
-    lucas.showEquipment(equipment);
-    completeStep();
-  }
-  if (!transition) refreshObjective();
+function buildContextHelpers() {
+  return {
+    setCut(slug, replay = true) {
+      setCutMedia(slug, replay);
+    },
+    setEquipment,
+    addInventory,
+    consumeItem,
+    addAbility,
+    gainXp,
+    lucasPos() {
+      return { x: pivot.position.x, y: pivot.position.y, z: pivot.position.z };
+    },
+    nudgeLucas(x, y, z, nextYaw) {
+      pivot.position.set(x, y, z);
+      if (typeof nextYaw === 'number') {
+        yaw = nextYaw;
+        pivot.rotation.y = yaw;
+      }
+    },
+    openChest() {
+      if (world?.props.chestLid) world.props.chestLid.rotation.z = 0.65;
+      if (world?.props.chest) spawnBurst({ x: 0, y: 0.7, z: -6.5 }, 0xffcf6b);
+    },
+    hideProp(name) {
+      if (world?.props[name]) world.props[name].visible = false;
+    },
+    showProp(name) {
+      if (world?.props[name]) world.props[name].visible = true;
+    },
+    hideEmbeddedDagger() {
+      if (world?.thrownDagger) world.thrownDagger.visible = false;
+    },
+    wakeGiant() {
+      if (world?.props.giantEyes) {
+        world.props.giantEyes.forEach((eye) => eye.material.color.setHex(0xff5238));
+      }
+    },
+    spawnBurst,
+  };
 }
 
-function paint(dt) {
-  const side = !['forja','mina'].includes(zone().id);
-  const narrow=camera.aspect<1;
-  const focused=Boolean(reaction || moveAction);
-  const focusZ=focused && target()?(pivot.position.z+target().z)/2:pivot.position.z-(narrow?.15:1.8);
-  look.set(pivot.position.x*.6,narrow?2.35:2.25,focusZ);
-  if (dt) cameraAim.lerp(look,Math.min(1,dt*8));
-  else cameraAim.copy(look);
-  if (side) {
-    camera.position.set(cameraAim.x+(narrow?13.6:13.8),cameraAim.y+(narrow?1.8:2.2),cameraAim.z+1.8);
+// ---------- Checkpoints & Damage ----------
+function saveCheckpoint(name) {
+  state.checkpointName = name;
+  state.checkpoint = {
+    phaseIndex: state.phaseIndex,
+    stepIndex: state.stepIndex,
+    world: state.currentWorld,
+    x: pivot.position.x,
+    y: pivot.position.y,
+    z: pivot.position.z,
+    yaw,
+    hp: state.maxHp,
+    maxHp: state.maxHp,
+    en: state.maxEn,
+    maxEn: state.maxEn,
+    xp: state.xp,
+    xpNeed: state.xpNeed,
+    playerLevel: state.playerLevel,
+    money: state.money,
+    equipment: state.equipment,
+    inventory: cloneDeep(state.inventory),
+    abilities: [...state.abilities],
+    checkpointName: name,
+    propsVisible: world
+      ? Object.fromEntries(Object.entries(world.props).filter(([, v]) => v instanceof T.Object3D).map(([k, v]) => [k, v.visible]))
+      : {},
+  };
+  renderTopbar();
+}
+
+function restoreCheckpoint() {
+  if (!state.checkpoint) return;
+  const cp = state.checkpoint;
+  state.phaseIndex = cp.phaseIndex;
+  state.stepIndex = cp.stepIndex;
+  state.hp = cp.hp;
+  state.maxHp = cp.maxHp;
+  state.en = cp.en;
+  state.maxEn = cp.maxEn;
+  state.xp = cp.xp;
+  state.xpNeed = cp.xpNeed;
+  state.playerLevel = cp.playerLevel;
+  state.money = cp.money;
+  state.inventory = cloneDeep(cp.inventory);
+  state.abilities = [...cp.abilities];
+  state.checkpointName = cp.checkpointName;
+  state.choreo = null;
+  setEquipment(cp.equipment);
+
+  loadWorld(cp.world, true);
+  if (world && cp.propsVisible) {
+    for (const [k, vis] of Object.entries(cp.propsVisible)) {
+      if (world.props[k] instanceof T.Object3D) world.props[k].visible = vis;
+    }
+  }
+  pivot.position.set(cp.x, cp.y || 0, cp.z);
+  yaw = cp.yaw;
+  pivot.rotation.y = yaw;
+
+  ui.death.hidden = true;
+  ui.controls.hidden = false;
+  state.running = true;
+  renderTopbar();
+  renderLootStrip();
+  enterStep(state.stepIndex);
+  ui.canvas.focus({ preventScroll: true });
+  say('Checkpoint restaurado: ' + state.checkpointName + '.');
+  resumeFrames();
+}
+
+let damageTimer = 0;
+function applyDamage(amount, reason) {
+  state.hp = Math.max(0, state.hp - amount);
+  state.hitsTakenTotal++;
+  sfx.hit();
+
+  ui.damagePopup.textContent = `-${amount} VIDA`;
+  ui.damage.classList.add('is-active');
+  ui.stage.classList.remove('is-hit');
+  void ui.stage.offsetWidth;
+  ui.stage.classList.add('is-hit');
+  clearTimeout(damageTimer);
+  damageTimer = setTimeout(() => {
+    ui.damage.classList.remove('is-active');
+    ui.stage.classList.remove('is-hit');
+  }, 520);
+
+  renderTopbar();
+
+  if (state.hp <= 0) {
+    state.mode = 'DEAD';
+    state.dangerLeft = 0;
+    ui.danger.hidden = true;
+    ui.deathReason.textContent = reason + ' Recomece exatamente do último checkpoint.';
+    ui.death.hidden = false;
+    setFreezeGray(true);
+    clearBlinkingButtons();
+    ui.restartCp.focus({ preventScroll: true });
+    say('Lucas morreu! Recomece do último checkpoint.');
+    return true;
+  }
+
+  if (state.dangerTotal > 0) state.dangerLeft = state.dangerTotal;
+  say(`${reason} (-${amount} Vida) · Siga o botão piscando!`);
+  return false;
+}
+
+// ---------- Step & Phase Flow ----------
+function currentPhase() {
+  return PHASES[state.phaseIndex];
+}
+
+function currentStep() {
+  return currentPhase()?.steps[state.stepIndex] || null;
+}
+
+function enterPhase(index) {
+  state.phaseIndex = index;
+  const phase = PHASES[index];
+  ui.chapter.textContent = phase.chapterLabel;
+  ui.zone.textContent = phase.zoneTitle;
+  loadWorld(phase.startWorld);
+  pivot.position.set(phase.startPos.x, 0, phase.startPos.z);
+  yaw = phase.startPos.yaw;
+  pivot.rotation.y = yaw;
+  state.stepIndex = 0;
+  state.choreo = null;
+  saveCheckpoint(phase.startCheckpoint);
+  cameraAim.set(0, 2.3, pivot.position.z - 2);
+  enterStep(0);
+}
+
+function enterStep(idx) {
+  const phase = currentPhase();
+  if (!phase || idx >= phase.steps.length) {
+    openXpScreen(phase);
+    return;
+  }
+  state.stepIndex = idx;
+  state.choreo = null;
+  const step = phase.steps[idx];
+
+  if (step.world && step.world !== state.currentWorld) {
+    loadWorld(step.world);
+    if (step.startPos) {
+      pivot.position.set(step.startPos.x, 0, step.startPos.z);
+      yaw = step.startPos.yaw;
+      pivot.rotation.y = yaw;
+    }
+  }
+
+  if (step.checkpointAfter && step.type === 'walk') {
+    saveCheckpoint(step.checkpointAfter);
+  }
+
+  ui.chapter.textContent = phase.chapterLabel;
+  ui.zone.textContent = phase.zoneTitle;
+  ui.shot.textContent = step.shot || 'Plano Sequência';
+  ui.objective.textContent = step.objective || '';
+  renderPosPills(step.pos || []);
+
+  setCutMedia(step.cut);
+  ui.cutTag.textContent = step.cutTag || 'Corte · Brasa';
+  ui.cutTitle.textContent = step.cutTitle || '';
+  ui.cutCopy.textContent = step.cutCopy || '';
+
+  if (step.type === 'walk') {
+    state.mode = 'WALK';
+    state.dangerLeft = 0;
+    state.dangerTotal = 0;
+    ui.danger.hidden = true;
+    ui.skipCut.hidden = true;
+    setFreezeGray(false);
+    ui.cut.classList.remove('is-acting', 'is-danger-beat');
+    renderActionDeck(null);
+    if (world?.ring) {
+      world.ring.position.set(step.targetPos.x, 0.06, step.targetPos.z);
+      world.ring.visible = true;
+    }
+    say(step.objective);
   } else {
-    camera.position.set(cameraAim.x+5.8,cameraAim.y+4.1,cameraAim.z+(narrow?13.1:10.4));
+    state.mode = 'SEQUENCE';
+    pressedMoves.clear();
+    if (world?.ring) world.ring.visible = false;
+    state.dangerTotal = step.dangerTime || 0;
+    state.dangerLeft = state.dangerTotal;
+    ui.danger.hidden = !(state.dangerTotal > 0);
+    ui.dangerFill.style.transform = 'scaleX(1)';
+    ui.skipCut.hidden = step.cmd !== 'story';
+    setFreezeGray(Boolean(step.freezeGray));
+    renderActionDeck(step.cmd);
+    sfx.cue();
+    say(step.cutTitle + ' — siga o comando piscando!');
   }
-  if (zone().id==='floresta') {
-    const wolf=world.markers.find(marker=>marker.kind==='wolf');
-    const threat=['dodge','jump','mark'].includes(currentStep()?.mode);
-    if (wolf && !wolf.done && threat) {
-      const distance=currentStep().mode==='mark'?0:2.8;
-      wolf.shape.visible=true;
-      wolf.shape.position.z=target().z-distance;
+
+  renderTopbar();
+}
+
+function finishStepAndAdvance() {
+  const step = currentStep();
+  state.choreo = null;
+  updateWireBeam(null, null, false);
+  ui.cut.classList.remove('is-acting');
+  if (!step) return;
+  if (step.type === 'sequence' && step.checkpointAfter) {
+    state.stepIndex += 1;
+    saveCheckpoint(step.checkpointAfter);
+    enterStep(state.stepIndex);
+    return;
+  }
+  enterStep(state.stepIndex + 1);
+}
+
+function startChoreography(step) {
+  const ch = step.choreography;
+  if (!ch) {
+    finishStepAndAdvance();
+    return;
+  }
+
+  state.mode = 'PLAY_ACTION';
+  setFreezeGray(false);
+  ui.cut.classList.add('is-acting');
+  ui.cut.classList.remove('is-danger-beat');
+  clearBlinkingButtons();
+
+  if (ch.successCut) {
+    setCutMedia(ch.successCut, true);
+  }
+
+  const ctx = buildContextHelpers();
+  if (typeof ch.onStart === 'function') ch.onStart(ctx);
+
+  state.choreo = {
+    step,
+    ch,
+    elapsed: 0,
+    duration: ch.duration || 1.2,
+    midFired: false,
+    endFired: false,
+    throwFired: false,
+    daggerImpactFired: false,
+  };
+}
+
+function triggerCommand(cmd) {
+  if (!state.running) return;
+  if (!ui.invOverlay.hidden) return;
+  if (state.mode === 'PLAY_ACTION' || state.mode === 'DEAD' || state.mode === 'XP' || state.mode === 'FINISH') return;
+
+  const step = currentStep();
+  if (!step) return;
+
+  if (state.mode === 'WALK') {
+    if (cmd === 'interact' || cmd === 'story') {
+      const dist = Math.hypot(pivot.position.x - step.targetPos.x, pivot.position.z - step.targetPos.z);
+      if (dist <= (step.reach || 2.5)) {
+        sfx.ok();
+        enterStep(state.stepIndex + 1);
+      } else {
+        say('Aproxime Lucas do círculo luminoso no caminho.');
+      }
     }
-    const crossing=moveAction?.mode==='dodge';
-    magma.visible=Boolean(crossing || currentStep()?.mode==='dodge' && reaction>0);
-    if (magma.visible) {
-      const progress=crossing?1-Math.max(0,moveAction.left)/moveAction.duration:1-reaction/4;
-      const z=crossing?moveAction.z:target().z;
-      magma.position.set(0,1.7,z-3+progress*4);
+    return;
+  }
+
+  if (state.mode !== 'SEQUENCE') return;
+
+  if (cmd === step.cmd) {
+    state.dangerLeft = 0;
+    ui.danger.hidden = true;
+    sfx.ok();
+    startChoreography(step);
+  } else {
+    if (step.cmd === 'story' && cmd !== 'story') {
+      say('Pressione Avançar [Enter] para continuar a cena.');
+      return;
+    }
+    const dmg = step.damage || 30;
+    applyDamage(dmg, 'Comando errado na sequência!');
+  }
+}
+
+// ---------- Choreography Update Engine (per-frame fluid animation & camera) ----------
+function stepChoreography(dt) {
+  const c = state.choreo;
+  if (!c) return null;
+  c.elapsed += dt;
+  const t = Math.min(1, c.elapsed / c.duration);
+  const { ch } = c;
+  const ctx = buildContextHelpers();
+
+  if (!c.midFired && t >= 0.45) {
+    c.midFired = true;
+    if (typeof ch.onMid === 'function') ch.onMid(ctx);
+  }
+
+  // Special choreography: Ep 2 Jump to Branch + Throw Knife into Wolf!
+  if (ch.kind === 'branchJumpThrow') {
+    if (c.elapsed < 1.05) {
+      // Phase 1: Jump onto the tree branch [-2.15, 3.18, -14.8]
+      const k = Math.min(1, c.elapsed / 1.05);
+      const sx = -1.8, sz = -14.1;
+      const ex = -2.15, ez = -14.8;
+      pivot.position.x = sx + (ex - sx) * k;
+      pivot.position.z = sz + (ez - sz) * k;
+      pivot.position.y = 3.18 * Math.sin((Math.PI * 0.5) * k) + 0.65 * Math.sin(Math.PI * k);
+      yaw = Math.atan2(ex - sx, ez - sz);
+      return 'pular';
+    } else {
+      // Phase 2: Perch on branch, turn toward Wolf [0, 1.8, -17.2], throw dagger at lucas-model peak (0.82s)
+      pivot.position.set(-2.15, 3.18, -14.8);
+      yaw = Math.atan2(0 - (-2.15), -17.2 - (-14.8));
+      const throwElapsed = c.elapsed - 1.05;
+
+      if (!c.throwFired && throwElapsed >= 0.82) {
+        c.throwFired = true;
+        sfx.slash();
+        setEquipment('embedded'); // Empty hand right on release!
+      }
+
+      if (world?.thrownDagger && throwElapsed >= 0.8) {
+        const flight = Math.min(1, (throwElapsed - 0.8) / 0.48);
+        const start = new T.Vector3(-1.95, 4.35, -14.85);
+        const target = new T.Vector3(0, 2.05, -16.7);
+        world.thrownDagger.visible = true;
+        world.thrownDagger.position.lerpVectors(start, target, flight);
+        if (flight < 1) {
+          world.thrownDagger.rotation.set(flight * 14, 0, Math.PI * 0.35);
+        } else {
+          // Embedded cleanly into the Wolf's back!
+          world.thrownDagger.rotation.set(Math.PI * 0.72, 0.25, 0);
+          if (!c.daggerImpactFired) {
+            c.daggerImpactFired = true;
+            spawnBurst(target, 0xff9a44);
+          }
+        }
+      }
+      return 'arremesso';
     }
   }
+
+  // Special choreography: Ep 4 Throw & Mark behind Corvo
+  if (ch.kind === 'corvoThrowMark') {
+    if (c.elapsed < 1.25) {
+      yaw = Math.atan2(0 - pivot.position.x, -9.8 - pivot.position.z);
+      if (world?.thrownDagger && c.elapsed >= 0.8) {
+        const flight = Math.min(1, (c.elapsed - 0.8) / 0.42);
+        world.thrownDagger.visible = true;
+        world.thrownDagger.position.lerpVectors(
+          new T.Vector3(pivot.position.x, 1.8, pivot.position.z),
+          new T.Vector3(0, 1.8, -9.8),
+          flight
+        );
+        world.thrownDagger.rotation.x = flight * 12;
+      }
+      return 'arremesso';
+    } else {
+      if (world?.thrownDagger) world.thrownDagger.visible = false;
+      return 'sacar';
+    }
+  }
+
+  // Special choreography: Mark Teleport from branch to Wolf
+  if (ch.kind === 'markTeleport') {
+    return t < 0.45 ? 'sacar' : 'golpe';
+  }
+
+  // Generic smooth linear move + jump arc
+  if (ch.moveLucas) {
+    const [fx, fy, fz] = ch.moveLucas.from;
+    const [tx, ty, tz] = ch.moveLucas.to;
+    pivot.position.x = fx + (tx - fx) * t;
+    pivot.position.z = fz + (tz - fz) * t;
+    const baseY = fy + (ty - fy) * t;
+    const arc = ch.jumpHeight ? ch.jumpHeight * Math.sin(Math.PI * t) : 0;
+    pivot.position.y = baseY + arc;
+    if (typeof ch.moveLucas.yaw === 'number') yaw = ch.moveLucas.yaw;
+  }
+
+  if (ch.wolfLunge && world?.props.wolf) {
+    world.props.wolf.position.z = ch.wolfLunge.fromZ + (ch.wolfLunge.toZ - ch.wolfLunge.fromZ) * t;
+  }
+
+  if (ch.wireTarget) {
+    const hand = new T.Vector3(pivot.position.x, pivot.position.y + 1.5, pivot.position.z);
+    const anchor = new T.Vector3(...ch.wireTarget);
+    updateWireBeam(hand, anchor, t > 0.1 && t < 0.92);
+  }
+
+  if (t >= 1 && !c.endFired) {
+    c.endFired = true;
+    if (typeof ch.onEnd === 'function') ch.onEnd(ctx);
+    finishStepAndAdvance();
+  }
+
+  return ch.pose || 'parado';
+}
+
+// ---------- XP Screen & End Screen ----------
+function openXpScreen(phase) {
+  state.mode = 'XP';
+  pressedMoves.clear();
+  setFreezeGray(false);
+  clearBlinkingButtons();
+  ui.danger.hidden = true;
+  ui.cut.hidden = true;
+  ui.controls.hidden = true;
+
+  const sum = phase.xpSummary;
+  state.playerLevel = sum.newLevel;
+  state.maxHp += sum.hpGain;
+  state.hp = state.maxHp;
+  state.maxEn += sum.enGain;
+  state.en = state.maxEn;
+  state.wolfSoldInXp = false;
+  renderTopbar();
+
+  ui.xpKicker.textContent = sum.kicker;
+  ui.xpTitle.textContent = sum.title;
+  ui.xpBanner.textContent = `NÍVEL ${sum.newLevel - 1} → NÍVEL ${sum.newLevel}`;
+  ui.xpGrid.innerHTML = `
+    <div class="adv-xp-stat"><span>XP da Fase</span><strong class="tabular">+${sum.xpBonus} XP</strong></div>
+    <div class="adv-xp-stat"><span>Vida Máxima</span><strong class="tabular">${state.maxHp} (+${sum.hpGain})</strong></div>
+    <div class="adv-xp-stat"><span>Energia Máxima</span><strong class="tabular">${state.maxEn} (+${sum.enGain})</strong></div>
+    <div class="adv-xp-stat"><span>Itens no Inventário</span><strong class="tabular">${state.inventory.length} / ${MAX_SLOTS}</strong></div>
+  `;
+  ui.xpLoot.textContent = sum.lootText;
+
+  if (sum.hasWolfSellChoice && state.inventory.some((i) => i.id === 'presa_cinzas')) {
+    ui.xpChoice.hidden = false;
+    ui.xpChoice.innerHTML = `
+      <p>Mercador da Vila: vender <b>1x Presa de Cinzas</b> por <b>R$ 3,00</b> (mantém 1 para a forja)?</p>
+      <button type="button" class="soft adv-small-btn" id="adv-sell-fang">Vender por R$ 3,00</button>
+    `;
+    $('adv-sell-fang').addEventListener('click', (e) => {
+      if (state.wolfSoldInXp) return;
+      state.wolfSoldInXp = true;
+      consumeItem('presa_cinzas', 1);
+      state.money += 3;
+      renderTopbar();
+      renderLootStrip();
+      e.currentTarget.disabled = true;
+      e.currentTarget.textContent = 'Vendido (+R$ 3,00)';
+      sfx.loot();
+    });
+  } else {
+    ui.xpChoice.hidden = true;
+    ui.xpChoice.innerHTML = '';
+  }
+
+  ui.xpNext.textContent = sum.isFinal ? 'Concluir Episódios 2–4' : 'Avançar para a próxima fase';
+  ui.xpOverlay.hidden = false;
+  sfx.xp();
+  ui.xpNext.focus({ preventScroll: true });
+}
+
+function proceedFromXp() {
+  ui.xpOverlay.hidden = true;
+  if (state.phaseIndex + 1 < PHASES.length) {
+    ui.controls.hidden = false;
+    enterPhase(state.phaseIndex + 1);
+    ui.canvas.focus({ preventScroll: true });
+  } else {
+    state.mode = 'FINISH';
+    state.running = false;
+    const itemCount = state.inventory.reduce((acc, i) => acc + i.qty, 0);
+    ui.finishSummary.textContent = `Nível ${state.playerLevel} alcançado com ${itemCount} item(ns), R$ ${state.money
+      .toFixed(2)
+      .replace('.', ',')} e ${state.hitsTakenTotal} erro(s) na sequência.`;
+    ui.finish.hidden = false;
+    ui.replay.focus({ preventScroll: true });
+    say('Campanha dos Episódios 2 a 4 concluída!');
+  }
+}
+
+// ---------- Renderer Loop & Dynamic Camera ----------
+function sizeRenderer() {
+  if (!renderer) return;
+  const { clientWidth: w, clientHeight: h } = ui.stage;
+  if (!w || !h) return;
+  const ratio = isSoftwareGl ? 1 : Math.min(devicePixelRatio || 1, 1.4, 1000 / w, 860 / h);
+  renderer.setPixelRatio(ratio);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w < 600 ? 55 : 42;
+  camera.updateProjectionMatrix();
+}
+
+function updateCamera(dt) {
+  const c = state.choreo;
+  let desiredAim = look.set(pivot.position.x * 0.64, pivot.position.y + 2.15, pivot.position.z - 2.0);
+  let desiredPos = new T.Vector3();
+
+  if (c && c.ch.kind === 'branchJumpThrow') {
+    if (c.elapsed < 1.05) {
+      // Sweeping low-to-high shot up onto the branch
+      desiredAim.set(-2.0, 2.8, -14.8);
+      desiredPos.set(4.5, 4.6, -10.5);
+    } else {
+      // Over-the-shoulder angle from the branch looking down at the Wolf!
+      desiredAim.set(-0.2, 1.9, -16.8);
+      desiredPos.set(-5.8, 5.2, -12.6);
+    }
+  } else if (c && c.ch.camOffset) {
+    const [ox, oy, oz] = c.ch.camOffset;
+    if (c.ch.lookOffset) {
+      desiredAim.set(
+        pivot.position.x + c.ch.lookOffset[0],
+        pivot.position.y + c.ch.lookOffset[1],
+        pivot.position.z + c.ch.lookOffset[2]
+      );
+    }
+    desiredPos.set(desiredAim.x + ox, desiredAim.y + oy, desiredAim.z + oz);
+  } else {
+    let ox = 1.0,
+      oy = 6.2,
+      oz = 10.6;
+    if (state.cameraMode === 'frente') {
+      ox = 0.2;
+      oy = 2.2;
+      oz = 6.8;
+    } else if (state.cameraMode === 'lado') {
+      ox = 10.6;
+      oy = 2.4;
+      oz = 1.2;
+    } else if (state.cameraMode === 'diagonal') {
+      ox = 7.8;
+      oy = 4.6;
+      oz = 8.2;
+    } else if (state.currentWorld === 'floresta') {
+      ox = 6.8;
+      oy = 3.2;
+      oz = 7.4;
+    }
+    desiredPos.set(desiredAim.x + ox, desiredAim.y + oy, desiredAim.z + oz);
+  }
+
+  const smooth = dt ? Math.min(1, dt * 6.5) : 1;
+  cameraAim.lerp(desiredAim, smooth);
+  cameraPosSmooth.lerp(desiredPos, smooth);
+  camera.position.copy(cameraPosSmooth);
   camera.lookAt(cameraAim);
-  world.update?.(elapsed);
-  renderer.render(scene,camera);
+}
+
+function tick(rawDt) {
+  const dt = state.slowMo ? rawDt * 0.32 : rawDt;
+  elapsed += dt;
+
+  // Animate crystals/orbs/ring & particle bursts
+  if (world) {
+    if (!reducedMotion.matches) {
+      if (world.ring.visible) {
+        const pulse = 0.92 + Math.sin(elapsed * 4.5) * 0.1;
+        world.ring.scale.set(pulse, pulse, 1);
+      }
+      for (const mesh of world.animated) {
+        mesh.rotation.y = elapsed * 1.6;
+        mesh.position.y += Math.sin(elapsed * 3.2) * 0.004;
+      }
+    }
+    for (const b of world.bursts) {
+      if (b.life > 0) {
+        b.life -= dt;
+        b.mesh.position.addScaledVector(b.vel, dt);
+        b.vel.y -= 9.5 * dt;
+        if (b.life <= 0) b.mesh.visible = false;
+      }
+    }
+  }
+
+  // Danger Timer countdown
+  if (state.mode === 'SEQUENCE' && state.dangerTotal > 0) {
+    state.dangerLeft = Math.max(0, state.dangerLeft - rawDt);
+    ui.dangerFill.style.transform = `scaleX(${state.dangerLeft / state.dangerTotal})`;
+    if (state.dangerLeft <= 0) {
+      const step = currentStep();
+      const died = applyDamage(step?.damage || 35, 'Tempo esgotado na sequência!');
+      if (died) return;
+    }
+  }
+
+  // Check choreography completion before reading pose
+  let pose = 'parado';
+  let moving = false;
+
+  if (state.mode === 'PLAY_ACTION' && state.choreo) {
+    pose = stepChoreography(dt) || 'parado';
+    if (state.choreo && state.choreo.elapsed >= state.choreo.duration) {
+      if (!state.choreo.endFired && typeof state.choreo.ch.onEnd === 'function') {
+        state.choreo.endFired = true;
+        state.choreo.ch.onEnd(buildContextHelpers());
+      }
+      finishStepAndAdvance();
+    }
+  } else if (state.mode === 'WALK') {
+    const dirs = new Set(pressedMoves.values());
+    const horiz = Number(dirs.has('right')) - Number(dirs.has('left'));
+    const vert = Number(dirs.has('down')) - Number(dirs.has('up'));
+    const sideCam = state.cameraMode === 'lado';
+    const dx = sideCam ? vert : horiz;
+    const dz = sideCam ? -horiz : vert;
+    if (dx || dz) {
+      moving = true;
+      const spd = (5.8 * dt) / Math.hypot(dx, dz);
+      pivot.position.x = T.MathUtils.clamp(pivot.position.x + dx * spd, -4.3, 4.3);
+      pivot.position.z = T.MathUtils.clamp(pivot.position.z + dz * spd, -19.5, 5.4);
+      yaw = Math.atan2(dx, dz);
+
+      const step = currentStep();
+      if (step && step.targetPos) {
+        const dist = Math.hypot(pivot.position.x - step.targetPos.x, pivot.position.z - step.targetPos.z);
+        ui.cmdInteract.classList.toggle('in-reach', dist <= (step.reach || 2.5));
+        if (dist <= (step.reach || 2.5) * 0.85) {
+          pressedMoves.clear();
+          enterStep(state.stepIndex + 1);
+        }
+      }
+    }
+    pose = moving ? 'andando' : 'parado';
+  }
+
+  const turn = Math.atan2(Math.sin(yaw - pivot.rotation.y), Math.cos(yaw - pivot.rotation.y));
+  pivot.rotation.y += turn * (dt ? Math.min(1, dt * 15) : 1);
+
+  lucas.update(state.freezeGray ? 0 : dt, pose);
+  updateCamera(rawDt);
+  renderer.render(scene, camera);
 }
 
 function frame(stamp) {
-  request=0;
-  if (!playing || !visible || document.hidden) return;
-  const wall=lastTime?Math.min(1,(stamp-lastTime)/1000):0;
-  const dt=Math.min(.09,wall);
-  lastTime=stamp;
-  elapsed+=dt;
-  const directions=new Set(pressed.values());
-  const horizontal=Number(directions.has('right'))-Number(directions.has('left'));
-  const vertical=Number(directions.has('down'))-Number(directions.has('up'));
-  const moving=(horizontal || vertical) && !transition && !moveAction && !reaction;
-  if (moving) {
-    const speed=(zone().id==='perseguicao'?8.4:6.4)*dt/Math.hypot(horizontal,vertical);
-    pivot.position.x=T.MathUtils.clamp(pivot.position.x+vertical*speed,-3.4,3.4);
-    pivot.position.z=T.MathUtils.clamp(pivot.position.z-horizontal*speed,-21,5.3);
-    yaw=Math.atan2(vertical,-horizontal);
-  }
-  const turn=Math.atan2(Math.sin(yaw-pivot.rotation.y),Math.cos(yaw-pivot.rotation.y));
-  pivot.rotation.y+=turn*Math.min(1,dt*16);
-  const pose=actionPoses[moveAction?.mode];
-  lucas.update(dt,pose || (moving?zone().id==='perseguicao'?'correndo':'andando':'parado'));
-  if (transition>0) {
-    transition=Math.max(0,transition-wall);
-    // Let the action complete before showing the next scene or XP panel.
-    if (!transition && moveAction) transition=.001;
-    if (!transition) {
-      if (sceneIndex+1===chapter().scenes.length) {
-        finishChapter();
-        return;
-      }
-      cueNextScene();
-      return;
-    }
-  }
-  if (moveAction) updateAction(wall);
-  else if (!transition && inReach()) {
-    const {tutorial,mode}=currentStep();
-    if (tutorial && !seen.has(tutorial)) {
-      openLesson(tutorial);
-      return;
-    }
-    if (reactionCooldown>0) reactionCooldown=Math.max(0,reactionCooldown-wall);
-    else if (reaction>0) {
-      reaction-=wall;
-      if (reaction<=0) takeHit();
-      else ui.countdown.textContent='Aja em '+Math.ceil(reaction)+' s';
-    } else if (['dodge','jump','mark'].includes(mode)) startReaction(4);
-  }
-  ui.action.classList.toggle('in-reach',!transition && !moveAction && inReach() && lessonReady());
-  paint(dt);
-  if (playing) request=requestAnimationFrame(frame);
+  requestId = 0;
+  if (!state.running || !state.visible || document.hidden) return;
+  const rawDt = lastTime ? Math.min(0.08, (stamp - lastTime) / 1000) : 0;
+  lastTime = stamp;
+  tick(rawDt);
+  if (state.running) requestId = requestAnimationFrame(frame);
 }
 
-function resume() {
-  if (!playing || !visible || document.hidden || request) return;
-  lastTime=0;
-  request=requestAnimationFrame(frame);
+function resumeFrames() {
+  if (!state.running || !state.visible || document.hidden || requestId) return;
+  lastTime = 0;
+  requestId = requestAnimationFrame(frame);
 }
 
-new IntersectionObserver(([entry])=>{
-  visible=entry.isIntersecting;
-  if (!visible) pressed.clear();
-  resume();
-}).observe(ui.stage);
-document.addEventListener('visibilitychange',()=>{
-  pressed.clear();
-  resume();
-});
-
-function begin(index) {
-  chapterIndex=index;
-  ui.canvas.hidden=false;
-  ui.start.hidden=true;
-  ui.summary.hidden=true;
-  ui.controls.hidden=false;
-  ui.hud.hidden=false;
-  playing=true;
-  sizeRenderer();
-  lastTime=0;
-  loadScene(0);
-  ui.canvas.focus({preventScroll:true});
-  resume();
-}
-
-function start() {
+// ---------- Lifecycle Start / Reset ----------
+function startGame() {
   if (!renderer) {
     try {
-      renderer=new T.WebGLRenderer({canvas:ui.canvas,antialias:true});
+      renderer = new T.WebGLRenderer({ canvas: ui.canvas, antialias: true });
+      const gl = renderer.getContext();
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      const rName = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '';
+      isSoftwareGl = /SwiftShader|llvmpipe|Software/i.test(String(rName));
     } catch {
-      say('Este navegador não abriu o jogo 3D. Você pode acompanhar a história no Guia.');
+      say('WebGL indisponível neste navegador. Explore o Guia acima.');
       return;
     }
-    scene=new T.Scene();
-    camera=new T.PerspectiveCamera(45,1,.12,105);
-    scene.add(new T.HemisphereLight(0xffe1bc,0x8a88aa,1.65));
-    const sun=new T.DirectionalLight(0xffdca7,1.95);
-    sun.position.set(3,14,7);
+    scene = new T.Scene();
+    camera = new T.PerspectiveCamera(42, 1, 0.12, 120);
+    // 3-point sunset anime lighting matching index_32f93846.html
+    scene.add(new T.HemisphereLight(0xffe6d0, 0x5a4660, 1.35));
+    const sun = new T.DirectionalLight(0xffd9aa, 1.45);
+    sun.position.set(5, 11, 7);
     scene.add(sun);
-    pivot=new T.Group();
-    pivot.scale.setScalar(.63);
+    const rim = new T.DirectionalLight(0xa9b8ff, 0.72);
+    rim.position.set(-4, 6, -8);
+    scene.add(rim);
+
+    pivot = new T.Group();
+    pivot.scale.setScalar(0.63);
     scene.add(pivot);
-    const shadow=new T.Mesh(new T.CircleGeometry(.65,24),new T.MeshBasicMaterial({color:0x1a1120,transparent:true,opacity:.35}));
-    shadow.rotation.x=-Math.PI/2;
-    shadow.position.y=.026;
+
+    const shadow = new T.Mesh(
+      new T.CircleGeometry(0.66, 24),
+      new T.MeshBasicMaterial({ color: 0x1a1120, transparent: true, opacity: 0.36 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.026;
     pivot.add(shadow);
-    lucas=createLucas(T,pivot);
-    dagger=new T.Group();
-    const blade=new T.Mesh(new T.ConeGeometry(.13,.72,4),new T.MeshBasicMaterial({color:0xffb356}));
-    const guard=new T.Mesh(new T.BoxGeometry(.34,.08,.12),new T.MeshBasicMaterial({color:0xa35d35}));
-    guard.position.y=-.32;
-    dagger.add(blade,guard,new T.PointLight(0xff7a28,8,4));
-    magma=new T.Mesh(new T.SphereGeometry(.26,10,8),new T.MeshBasicMaterial({color:0xff9b3c}));
-    magma.scale.z=1.8;
-    scene.add(dagger,magma);
+
+    lucas = createLucas(T, pivot);
     new ResizeObserver(sizeRenderer).observe(ui.stage);
   }
-  played=0;
-  health=100;
-  fangs=0;
-  feathers=0;
-  seen.clear();
-  equipment='none';
-  begin(0);
-  say('Siga os círculos luminosos.');
+
+  state.hp = 100;
+  state.maxHp = 100;
+  state.en = 50;
+  state.maxEn = 50;
+  state.xp = 0;
+  state.xpNeed = 100;
+  state.playerLevel = 1;
+  state.money = 0;
+  state.inventory = [];
+  state.selectedInvId = null;
+  state.abilities = [];
+  state.hitsTakenTotal = 0;
+  state.equipment = 'none';
+  state.choreo = null;
+  setEquipment('none');
+
+  ui.canvas.hidden = false;
+  ui.topbar.hidden = false;
+  ui.hud.hidden = false;
+  ui.controls.hidden = false;
+  ui.lootStrip.hidden = false;
+  ui.start.hidden = true;
+  ui.death.hidden = true;
+  ui.xpOverlay.hidden = true;
+  ui.invOverlay.hidden = true;
+  ui.finish.hidden = true;
+
+  state.running = true;
+  sizeRenderer();
+  renderLootStrip();
+  enterPhase(0);
+  ui.canvas.focus({ preventScroll: true });
+  resumeFrames();
 }
 
-ui.play.addEventListener('click',start);
-ui.next.addEventListener('click',()=>begin(chapterIndex+1));
-ui['summary-replay'].addEventListener('click',start);
-ui.action.addEventListener('click',()=>{
-  interact();
-  if (playing) ui.canvas.focus({preventScroll:true});
+// ---------- Event Listeners ----------
+new IntersectionObserver(([entry]) => {
+  state.visible = entry.isIntersecting;
+  if (!state.visible) pressedMoves.clear();
+  resumeFrames();
+}).observe(ui.stage);
+
+document.addEventListener('visibilitychange', () => {
+  pressedMoves.clear();
+  resumeFrames();
 });
-ui['transition-next'].addEventListener('click',()=>{
-  ui.transition.hidden=true;
-  loadScene(nextScene);
-  returnToPlay();
+
+ui.play.addEventListener('click', startGame);
+ui.replay.addEventListener('click', startGame);
+ui.restartCp.addEventListener('click', restoreCheckpoint);
+ui.cpBtn.addEventListener('click', restoreCheckpoint);
+ui.xpNext.addEventListener('click', proceedFromXp);
+
+ui.skipCut.addEventListener('click', () => {
+  const step = currentStep();
+  if (step?.cmd === 'story') triggerCommand('story');
 });
-ui.retry.addEventListener('click',()=>{
-  ui.defeat.hidden=true;
-  const saved=checkpoint;
-  played=saved.played;
-  equipment=saved.equipment;
-  fangs=saved.fangs;
-  feathers=saved.feathers;
-  health=100;
-  loadScene(saved.sceneIndex,saved);
-  returnToPlay();
-  say('Checkpoint retomado.');
+
+ui.audioToggle.addEventListener('click', () => {
+  audioEnabled = !audioEnabled;
+  ui.audioToggle.setAttribute('aria-pressed', String(audioEnabled));
+  ui.audioToggle.textContent = audioEnabled ? 'Som: Ligado' : 'Som: Mudo';
 });
-ui['bag-open'].addEventListener('click',openBag);
-ui['bag-close'].addEventListener('click',()=>{
-  ui.bag.hidden=true;
-  returnToPlay();
-});
-ui['lesson-done'].addEventListener('click',()=>{
-  ui['lesson-video'].pause();
-  ui.lesson.hidden=true;
-  returnToPlay();
-});
-ui.stage.addEventListener('keydown',event=>{
-  if (!playing || event.target!==ui.canvas) return;
-  if (keys[event.code]) {
-    event.preventDefault();
-    pressed.set(event.code,keys[event.code]);
+
+ui.invToggle.addEventListener('click', () => {
+  const willOpen = ui.invOverlay.hidden;
+  ui.invOverlay.hidden = !willOpen;
+  ui.invToggle.setAttribute('aria-expanded', String(willOpen));
+  if (willOpen) {
+    renderInventoryModal();
+    ui.invClose.focus({ preventScroll: true });
+  } else {
+    ui.canvas.focus({ preventScroll: true });
   }
-  if (event.code==='Space') {
-    event.preventDefault();
-    if (!event.repeat) interact();
-  }
-  if (event.code==='KeyI' && !event.repeat) openBag();
 });
-window.addEventListener('keyup',event=>pressed.delete(event.code));
-window.addEventListener('blur',()=>pressed.clear());
-ui.stage.addEventListener('focusout',event=>{
-  if (!ui.stage.contains(event.relatedTarget)) pressed.clear();
+
+ui.invClose.addEventListener('click', () => {
+  ui.invOverlay.hidden = true;
+  ui.invToggle.setAttribute('aria-expanded', 'false');
+  ui.canvas.focus({ preventScroll: true });
 });
-for (const button of ui.controls.querySelectorAll('[data-move]')) {
-  button.addEventListener('pointerdown',event=>{
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    pressed.set(event.pointerId,button.dataset.move);
+
+for (const [cmd, btn] of Object.entries(CMD_BUTTONS)) {
+  btn.addEventListener('click', () => triggerCommand(cmd));
+}
+
+for (const btn of document.querySelectorAll('[data-cam]')) {
+  btn.addEventListener('click', () => {
+    state.cameraMode = btn.dataset.cam;
+    for (const b of document.querySelectorAll('[data-cam]')) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    }
+    ui.canvas.focus({ preventScroll: true });
   });
-  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
-    button.addEventListener(type,event=>pressed.delete(event.pointerId));
+}
+
+ui.slowmoBtn.addEventListener('click', () => {
+  state.slowMo = !state.slowMo;
+  ui.slowmoBtn.setAttribute('aria-pressed', String(state.slowMo));
+  say(state.slowMo ? 'Câmera lenta ativada (0.3x).' : 'Velocidade normal (1.0x).');
+  ui.canvas.focus({ preventScroll: true });
+});
+
+window.addEventListener('keydown', (e) => {
+  if (!state.running) return;
+  const activeTag = document.activeElement?.tagName;
+  if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+  if (document.querySelector('dialog[open]')) return;
+
+  if (!ui.invOverlay.hidden) {
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      ui.invClose.click();
+    }
+    return;
   }
-  button.addEventListener('keydown',event=>{
-    if (event.code==='Space' || event.code==='Enter') pressed.set(button,button.dataset.move);
+
+  if (state.mode === 'DEAD' && (e.code === 'Enter' || e.code === 'Space')) {
+    e.preventDefault();
+    restoreCheckpoint();
+    return;
+  }
+
+  if (state.mode === 'XP' && (e.code === 'Enter' || e.code === 'Space')) {
+    e.preventDefault();
+    proceedFromXp();
+    return;
+  }
+
+  const insideAdventure = ui.stage.contains(document.activeElement) || document.activeElement === document.body;
+  if (!insideAdventure) return;
+
+  if (state.mode === 'WALK' && MOVE_KEYS[e.code]) {
+    e.preventDefault();
+    pressedMoves.set(e.code, MOVE_KEYS[e.code]);
+    return;
+  }
+
+  if (CMD_KEYS[e.code] && !e.repeat) {
+    e.preventDefault();
+    triggerCommand(CMD_KEYS[e.code]);
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  pressedMoves.delete(e.code);
+});
+
+window.addEventListener('blur', () => {
+  pressedMoves.clear();
+});
+
+ui.stage.addEventListener('focusout', (e) => {
+  if (!ui.stage.contains(e.relatedTarget)) pressedMoves.clear();
+});
+
+for (const btn of ui.controls.querySelectorAll('[data-move]')) {
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    pressedMoves.set(e.pointerId, btn.dataset.move);
   });
-  button.addEventListener('keyup',()=>pressed.delete(button));
-  button.addEventListener('blur',()=>pressed.delete(button));
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    btn.addEventListener(type, (e) => pressedMoves.delete(e.pointerId));
+  }
 }

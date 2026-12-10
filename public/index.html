@@ -98,87 +98,137 @@
     </div>
   </section>
   <section id="aventura" class="wrap adventure" aria-labelledby="adventure-title">
-    <p class="eyebrow">Aventura 2.5D</p>
-    <h2 id="adventure-title">A jornada de Lucas</h2>
-    <p class="intro">Jogue as cenas dentro de Brasa nos episódios 2 a 4, da floresta à perseguição na vila. Confira a evolução de Lucas no fim de cada fase.</p>
+    <p class="eyebrow">Aventura 2.5D · Fiel aos Episódios</p>
+    <h2 id="adventure-title">Jogue como Lucas</h2>
+    <p class="intro">Viva os passos de Lucas dentro de Brasa — da Floresta de Cinzas (Ep 2) ao Corvo e às Três Guildas (Ep 4), com cortes da série, tela cinza de sequência, dano, checkpoints, inventário e tela de XP.</p>
     <div class="adventure-shell">
-      <div class="adventure-stage" id="adventure-stage" data-zone="floresta">
-        <canvas id="adventure-canvas" aria-label="Aventura jogável de Lucas" aria-describedby="adventure-help" tabindex="0" hidden></canvas>
-        <div class="adventure-hud" id="adventure-hud" hidden>
-          <div><span class="chapter" id="adventure-chapter">Episódio 2</span><h3 id="adventure-zone">Floresta</h3></div>
-          <div class="adventure-quest">
-            <p id="adventure-step" class="chapter"></p>
-            <p id="adventure-objective">Siga o caminho de Lucas.</p>
-            <p id="adventure-countdown" class="adventure-countdown" hidden></p>
-          </div>
-          <div class="adventure-vitals">
-            <label id="adventure-health-label" for="adventure-health">Vida 100/100</label>
-            <progress id="adventure-health" max="100" value="100">100%</progress>
+      <div class="adv-topbar" id="adventure-topbar" hidden>
+        <div class="adv-identity">
+          <span class="adv-class-badge">ASSASSINO</span>
+          <div>
+            <strong id="adventure-player-name">LUCAS</strong>
+            <span class="adv-level tabular" id="adventure-level">NÍVEL 1</span>
           </div>
         </div>
+        <div class="adv-bars">
+          <div class="adv-bar-item">
+            <div class="adv-bar-label"><span>VIDA</span><span class="tabular" id="adventure-hp-text">100 / 100</span></div>
+            <div class="adv-bar-track"><div class="adv-bar-fill hp" id="adventure-hp-bar" style="width:100%"></div></div>
+          </div>
+          <div class="adv-bar-item">
+            <div class="adv-bar-label"><span>ENERGIA</span><span class="tabular" id="adventure-en-text">50 / 50</span></div>
+            <div class="adv-bar-track"><div class="adv-bar-fill en" id="adventure-en-bar" style="width:100%"></div></div>
+          </div>
+          <div class="adv-bar-item">
+            <div class="adv-bar-label"><span>XP</span><span class="tabular" id="adventure-xp-text">0 / 100</span></div>
+            <div class="adv-bar-track"><div class="adv-bar-fill xp" id="adventure-xp-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="adv-top-actions">
+          <button type="button" class="soft adv-small-btn" id="adventure-inv-toggle" aria-expanded="false">Inventário (0/12)</button>
+          <button type="button" class="soft adv-small-btn" id="adventure-audio-toggle" aria-pressed="true">Som: Ligado</button>
+          <button type="button" class="soft adv-small-btn" id="adventure-cp-btn">Checkpoint</button>
+        </div>
+      </div>
+
+      <div class="adventure-stage" id="adventure-stage" data-zone="floresta">
+        <canvas id="adventure-canvas" aria-label="Aventura jogável de Lucas" tabindex="0" hidden></canvas>
+
+        <div class="adventure-hud" id="adventure-hud" hidden>
+          <div class="adv-zone-card">
+            <span class="chapter" id="adventure-chapter">Área 1 de 3 · Episódio 02</span>
+            <h3 id="adventure-zone">Floresta de Cinzas</h3>
+            <p class="adv-checkpoint" id="adventure-checkpoint">Checkpoint: Entrada na Floresta</p>
+          </div>
+          <div class="adv-objective-card">
+            <span class="chapter" id="adventure-shot">Plano Aberto · Posicionamento</span>
+            <p id="adventure-objective">Caminhe até o baú coberto de musgo.</p>
+            <div class="adv-pos-row" id="adventure-pos" aria-label="Posicionamento na cena">
+              <span class="adv-pos-pill" id="adventure-pos-left"></span>
+              <span class="adv-pos-pill" id="adventure-pos-center"></span>
+              <span class="adv-pos-pill" id="adventure-pos-right"></span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="adv-cut-panel" id="adventure-cut" hidden aria-label="Corte da série e tutorial">
+          <div class="adv-cut-media">
+            <img id="adventure-cut-img" src="assets/jogo/c00-classe.webp" alt="">
+            <video id="adventure-cut-video" playsinline muted preload="auto"></video>
+            <button type="button" class="soft adv-skip-cut" id="adventure-skip-cut" hidden>Pular corte</button>
+          </div>
+          <div class="adv-cut-body">
+            <span class="adv-cut-tag" id="adventure-cut-tag">Corte · Série Brasa</span>
+            <h4 id="adventure-cut-title">Classe Assassino</h4>
+            <p id="adventure-cut-copy"></p>
+            <div class="adv-danger-bar" id="adventure-danger" hidden>
+              <div class="adv-danger-fill" id="adventure-danger-fill"></div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="adv-damage-flash" id="adventure-damage" aria-hidden="true">
+          <span class="adv-damage-popup tabular" id="adventure-damage-popup">-35 VIDA</span>
+        </div>
+
         <div class="adventure-start" id="adventure-start">
           <div>
-            <p class="chapter">Episódios 2 a 4</p>
-            <h3>A floresta de Brasa</h3>
+            <p class="chapter">Dentro de Brasa · Episódios 2 a 4</p>
+            <h3>Floresta, Mina e O Corvo</h3>
+            <p>Ande pela trilha 2.5D com Lucas, observe os cortes dos episódios e siga a sequência exata quando a cena ficar cinza.</p>
             <button class="primary" id="adventure-play" type="button">Começar aventura</button>
           </div>
         </div>
-        <section class="adventure-summary" id="adventure-summary" aria-labelledby="adventure-summary-title" hidden>
-          <div class="adventure-summary-box">
-            <div class="adventure-summary-heading">
-              <p class="chapter" id="adventure-episode"></p>
-              <h3 id="adventure-summary-title" tabindex="-1">Fase concluída</h3>
-              <p id="adventure-summary-copy"></p>
+
+        <div class="adventure-start adv-death-overlay" id="adventure-death" hidden role="alertdialog" aria-labelledby="adventure-death-title">
+          <div>
+            <p class="chapter adv-danger-kicker">Sequência Quebrada</p>
+            <h3 id="adventure-death-title">Você morreu no Brasa</h3>
+            <p id="adventure-death-reason">Você não seguiu a sequência exata e perdeu toda a vida.</p>
+            <button class="primary is-blinking" id="adventure-restart-cp" type="button">Recomeçar do último checkpoint</button>
+          </div>
+        </div>
+
+        <div class="adventure-start adv-xp-overlay" id="adventure-xp" hidden role="dialog" aria-labelledby="adventure-xp-title">
+          <div class="adv-xp-card">
+            <p class="chapter" id="adventure-xp-kicker">Fase 1 Concluída</p>
+            <h3 id="adventure-xp-title">Você subiu de nível</h3>
+            <div class="adv-xp-banner" id="adventure-xp-banner">NÍVEL 1 → NÍVEL 2</div>
+            <div class="adv-xp-grid" id="adventure-xp-grid"></div>
+            <p class="adv-xp-loot" id="adventure-xp-loot"></p>
+            <div class="adv-xp-choice" id="adventure-xp-choice" hidden></div>
+            <button class="primary is-blinking" id="adventure-xp-next" type="button">Avançar para a próxima fase</button>
+          </div>
+        </div>
+
+        <div class="adventure-start adv-inv-overlay" id="adventure-inventory" hidden role="dialog" aria-labelledby="adventure-inv-title">
+          <div class="adv-inv-card">
+            <div class="adv-inv-head">
+              <div>
+                <p class="chapter">Equipamentos e Drops</p>
+                <h3 id="adventure-inv-title">Inventário (12 espaços)</h3>
+              </div>
+              <span class="tabular" id="adventure-inv-meta">0 / 12 · R$ 0,00</span>
             </div>
-            <dl class="adventure-summary-stats">
-              <div><dt>XP</dt><dd id="adventure-xp">–</dd></div>
-              <div><dt>Nível</dt><dd id="adventure-level">–</dd></div>
-              <div class="adventure-summary-score" id="adventure-score-row" hidden><dt>Marcos jogados</dt><dd id="adventure-score">–</dd></div>
-            </dl>
-            <div class="adventure-summary-inventory">
-              <h4>Inventário de Lucas</h4>
-              <ul id="adventure-inventory"></ul>
+            <div class="adv-inv-grid" id="adventure-inv-grid" role="list"></div>
+            <p class="adv-inv-detail" id="adventure-inv-detail">Inventário vazio (0/12).</p>
+            <div class="adv-abilities-box">
+              <p class="chapter">Habilidades</p>
+              <div class="adv-abilities-pills" id="adventure-abilities"></div>
             </div>
-            <div class="adventure-summary-actions">
-              <button class="primary" id="adventure-next" type="button">Próxima fase</button>
-              <button class="soft" id="adventure-summary-replay" type="button" hidden>Jogar de novo</button>
-            </div>
+            <button class="primary" id="adventure-inv-close" type="button">Voltar à aventura</button>
           </div>
-        </section>
-        <section class="adventure-summary adventure-lesson" id="adventure-lesson" aria-labelledby="adventure-lesson-title" hidden>
-          <div class="adventure-summary-box">
-            <video id="adventure-lesson-video" aria-label="Demonstração da habilidade na série" playsinline muted loop controls preload="none"></video>
-            <div>
-              <p class="chapter">Aprenda com a série</p>
-              <h3 id="adventure-lesson-title" tabindex="-1"></h3>
-              <p id="adventure-lesson-copy"></p>
-              <button class="primary" id="adventure-lesson-done" type="button">Testar no jogo</button>
-            </div>
+        </div>
+
+        <div class="adventure-start" id="adventure-finish" hidden>
+          <div>
+            <p class="chapter">Campanha até o Episódio 4</p>
+            <h3>O Corvo e as Três Guildas.</h3>
+            <p id="adventure-finish-summary">Você completou a travessia de Lucas pelas três fases.</p>
+            <button class="primary" id="adventure-replay" type="button">Jogar de novo</button>
           </div>
-        </section>
-        <section class="adventure-summary" id="adventure-bag" aria-labelledby="adventure-bag-title" hidden>
-          <div class="adventure-summary-box adventure-bag-box">
-            <p class="chapter" id="adventure-bag-level"></p>
-            <h3 id="adventure-bag-title" tabindex="-1">Inventário</h3>
-            <p id="adventure-bag-equipped"></p>
-            <ol id="adventure-bag-slots" class="adventure-bag-slots" aria-label="Espaços de itens"></ol>
-            <button class="primary" id="adventure-bag-close" type="button">Voltar ao jogo</button>
-          </div>
-        </section>
-        <section class="adventure-summary adventure-scene-cue" id="adventure-transition" aria-labelledby="adventure-transition-title" aria-describedby="adventure-transition-copy" hidden>
-          <div class="adventure-summary-box">
-            <h3 id="adventure-transition-title" tabindex="-1">Próxima cena</h3>
-            <p id="adventure-transition-copy">Continue para ver o próximo passo de Lucas.</p>
-            <button class="primary" id="adventure-transition-next" type="button">Continuar cena</button>
-          </div>
-        </section>
-        <section class="adventure-summary adventure-defeat" id="adventure-defeat" aria-labelledby="adventure-defeat-title" hidden>
-          <div class="adventure-summary-box">
-            <h3 id="adventure-defeat-title" tabindex="-1">Lucas caiu</h3>
-            <p>Retome a aventura do último ponto de controle.</p>
-            <button class="primary" id="adventure-retry" type="button">Voltar ao checkpoint</button>
-          </div>
-        </section>
+        </div>
+
         <div class="adventure-controls" id="adventure-controls" hidden>
           <div class="adventure-pad" role="group" aria-label="Mover Lucas">
             <button type="button" data-move="up" aria-label="Avançar">↑</button>
@@ -186,13 +236,36 @@
             <button type="button" data-move="down" aria-label="Voltar">↓</button>
             <button type="button" data-move="right" aria-label="Ir para a direita">→</button>
           </div>
-          <div class="adventure-control-actions"><button id="adventure-bag-open" type="button">Itens</button><button class="primary" id="adventure-action" type="button">Interagir</button></div>
+          <div class="adv-action-deck" id="adventure-action-deck" role="group" aria-label="Ações de Lucas">
+            <button type="button" class="primary" id="adventure-action" data-cmd="story" hidden>Avançar <kbd>Enter</kbd></button>
+            <button type="button" class="soft" data-cmd="dodge" id="cmd-dodge">Esquivar <kbd>A</kbd></button>
+            <button type="button" class="soft" data-cmd="jump" id="cmd-jump">Pular <kbd>Espaço</kbd></button>
+            <button type="button" class="soft" data-cmd="attack" id="cmd-attack">Atacar <kbd>J</kbd></button>
+            <button type="button" class="soft" data-cmd="mark" id="cmd-mark">Ir p/ Adaga <kbd>E</kbd></button>
+            <button type="button" class="soft" data-cmd="wire" id="cmd-wire" hidden>Fio de Brasa <kbd>Q</kbd></button>
+            <button type="button" class="soft" data-cmd="interact" id="cmd-interact">Interagir <kbd>F</kbd></button>
+          </div>
         </div>
       </div>
-      <div class="adventure-footer"><p id="adventure-help">Use WASD ou as setas para mover, Espaço para agir e I para abrir o inventário. No celular, use os botões na tela.</p><p id="adventure-status" role="status"></p></div>
+
+      <div class="adv-loot-strip" id="adventure-loot-strip" hidden>
+        <div class="adv-loot-chips" id="adventure-loot-chips"></div>
+        <div class="adv-cam-tools" role="group" aria-label="Vista e velocidade 2.5D">
+          <button type="button" class="soft adv-cam-btn" data-cam="auto" aria-pressed="true">Vista: Trilha</button>
+          <button type="button" class="soft adv-cam-btn" data-cam="frente" aria-pressed="false">Frente</button>
+          <button type="button" class="soft adv-cam-btn" data-cam="lado" aria-pressed="false">Lado</button>
+          <button type="button" class="soft adv-cam-btn" data-cam="diagonal" aria-pressed="false">Diagonal</button>
+          <button type="button" class="soft adv-cam-btn" id="adventure-slowmo" aria-pressed="false">Câmera lenta</button>
+        </div>
+      </div>
+
+      <div class="adventure-footer">
+        <p>WASD/Setas movem · Na sequência: A Esquiva · Espaço Pulo · J Adaga · E Ir p/ Adaga · Q Fio · F Coletar.</p>
+        <p id="adventure-status" role="status"></p>
+      </div>
     </div>
   </section>
-  <section id="episodios" class="wrap chapters" aria-labelledby="historia">
+<section id="episodios" class="wrap chapters" aria-labelledby="historia">
     <p class="eyebrow">A história até aqui</p><h2 id="historia">Quatro episódios. Uma escolha.</h2>
     <div class="cards">
       <article id="ep1" class="card">

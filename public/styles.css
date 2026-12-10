@@ -355,97 +355,129 @@ body {transition: background-color .6s}
 .gate-links {display: flex; gap: .6rem; align-items: center; color: #b9a38f; font-size: .9rem}
 .gate-link {background: none; border: 0; color: #d9c3a8; text-decoration: underline; text-underline-offset: 4px; padding: .3rem}
 .adventure {padding-top: clamp(3.2rem,7.5vw,6.5rem); scroll-margin-top: 4.4rem}
+.tabular {font-variant-numeric: tabular-nums}
 .adventure-shell {margin-top: 1.4rem; border: 1px solid var(--line); border-radius: .8rem; overflow: hidden; background: var(--panel)}
-.adventure-stage {position: relative; isolation: isolate; height: clamp(480px,55vw,680px); background: linear-gradient(#120c1145,#120c11cf),url("assets/floresta.webp") center 46% / cover}
-.adventure-stage canvas {position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; transition: filter .26s ease}
+.adv-topbar {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); background: #180f16}
+.adv-identity {display: flex; align-items: center; gap: .65rem}
+.adv-identity strong {display: block; font-size: .95rem; letter-spacing: .04em}
+.adv-class-badge {padding: .24rem .55rem; border-radius: .35rem; background: color-mix(in srgb, var(--acc, #c58cff) 20%, #1c1122); border: 1px solid color-mix(in srgb, var(--acc, #c58cff) 55%, transparent); color: var(--acc, #d9b5ff); font-size: .72rem; font-weight: 800; letter-spacing: .12em}
+.adv-level {display: block; font-size: .76rem; color: var(--amber); font-weight: 700; letter-spacing: .08em}
+.adv-bars {display: grid; grid-template-columns: repeat(3, minmax(96px, 145px)); gap: .55rem .8rem; flex: 1 1 320px; max-width: 470px}
+.adv-bar-label {display: flex; justify-content: space-between; gap: .35rem; font-size: .72rem; letter-spacing: .06em; color: var(--muted); font-weight: 700; margin-bottom: .2rem}
+.adv-bar-track {height: 7px; border-radius: 999px; background: #2c1c28; overflow: hidden; border: 1px solid #ffffff14}
+.adv-bar-fill {height: 100%; border-radius: inherit; transition: width .22s ease}
+.adv-bar-fill.hp {background: linear-gradient(90deg, #e04f44, #ff8566)}
+.adv-bar-fill.en {background: linear-gradient(90deg, #3da5f5, #84ddff)}
+.adv-bar-fill.xp {background: linear-gradient(90deg, #e8913f, #ffd27a)}
+.adv-top-actions {display: flex; flex-wrap: wrap; gap: .45rem}
+.adv-small-btn {padding: .42rem .72rem; border-radius: .5rem; font-size: .82rem; font-weight: 700; min-height: 36px}
+.adventure-stage {position: relative; isolation: isolate; height: clamp(540px,60vw,720px); background: linear-gradient(#120c1120,#120c11be),url("assets/floresta.webp") center 45% / cover}
+.adventure-stage canvas {position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; transition: filter .24s ease}
 .adventure-stage canvas:focus-visible {outline: 2px solid var(--amber); outline-offset: -3px}
-.adventure-stage[data-cue="next"] canvas {filter: grayscale(1) brightness(.76)}
-.adventure-stage[data-cue="danger"] canvas {filter: grayscale(.7) contrast(1.05) brightness(.86)}
-.adventure-stage[data-cue="defeat"] canvas {filter: grayscale(1) brightness(.56)}
-.adventure-start {position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; background: radial-gradient(ellipse at center, #140e1833, #140e18b5)}
-.adventure-start>div {padding: clamp(1.15rem,4vw,2rem); border: 1px solid #e7b47a65; border-radius: 1rem; background: #22141ef2; box-shadow: 0 1rem 3rem #09060a70}
-.adventure-start h3 {font-size: clamp(1.7rem, 4vw, 2.65rem); margin: 0 0 1.15rem}
-.adventure-hud {position: absolute; inset: 0 0 auto; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .6rem; pointer-events: none; padding: 1rem}
-.adventure-hud>*,.adventure-controls button {padding: .6rem .8rem; border-radius: .6rem; border: 1px solid #e7b47a65; background: #221423ed; color: var(--text)}
-.adventure-hud>div {min-width: 0}
-.adventure-hud h3 {font-size: clamp(1.12rem,3vw,1.6rem)}
+.adventure-stage.is-frozen-gray canvas {filter: grayscale(100%) contrast(1.1) brightness(.72)}
+.adventure-stage.is-frozen-gray::after {content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(circle at center, transparent 42%, #09060ab5 100%)}
+.adventure-stage.is-hit {animation: adv-stage-shake .36s cubic-bezier(.36,.07,.19,.97)}
+.adventure-start {position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1rem; text-align: center; background: #120b15cc}
+.adventure-start>div {width: min(100%, 460px); padding: 1.45rem; border: 1px solid var(--line); border-radius: .75rem; background: #20131de6; box-shadow: 0 24px 60px #00000080}
+.adventure-hud {position: absolute; inset: 0 0 auto; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .6rem; pointer-events: none; padding: .85rem}
+.adventure-hud>*,.adventure-controls button {padding: .58rem .82rem; border-radius: .6rem; border: 1px solid #e7b47a5e; background: #180f18eb; color: var(--text)}
+.adv-zone-card {max-width: min(310px, 48%)}
+.adv-objective-card {max-width: min(390px, 50%); text-align: right; margin-left: auto}
 .adventure-hud h3,.adventure-hud p {margin: 0}
-.adventure-hud .chapter {margin-bottom: .25rem}
-.adventure-quest {max-width: min(26rem, 62%); overflow-wrap: anywhere}
-.adventure-quest .chapter {letter-spacing: .11em}
-.adventure-quest .chapter:empty {display: none}
-.adventure-hud .adventure-countdown {margin-top: .3rem; color: #ffd3bc; font-size: .91rem; font-weight: 800; font-variant-numeric: tabular-nums}
-.adventure-vitals {display: grid; min-width: 8rem; gap: .35rem; font-size: .8rem; font-weight: 750; font-variant-numeric: tabular-nums}
-.adventure-vitals progress {width: 100%; height: .58rem; accent-color: var(--amber)}
-.adventure-stage[data-cue="danger"] .adventure-vitals {border-color: #ff947b; color: #ffd3bc}
-.adventure-stage[data-cue="danger"] .adventure-vitals progress {accent-color: #f47465}
-.adventure-controls {position: absolute; inset: auto .8rem .8rem; display: flex; align-items: end; justify-content: space-between; gap: .55rem; pointer-events: none}
-.adventure-control-actions {display: flex; align-items: end; justify-content: end; gap: .45rem; min-width: 0}
-.adventure-controls button {pointer-events: auto; touch-action: none; min-width: 44px; min-height: 44px; font-weight: 750}
+.adventure-hud .chapter {margin-bottom: .2rem}
+.adv-checkpoint {margin-top: .25rem !important; font-size: .78rem; color: var(--muted)}
+.adv-pos-row {display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .32rem; margin-top: .42rem}
+.adv-pos-pill {display: inline-flex; align-items: center; gap: .25rem; padding: .16rem .46rem; border-radius: .4rem; border: 1px solid #ffffff26; background: #261924; font-size: .72rem; font-weight: 700; color: #e8dcd2}
+.adv-pos-pill.token-lucas {border-color: #f2ad5c90; color: #ffdba3; background: #342116}
+.adv-pos-pill.token-enemy {border-color: #ff7a6b7a; color: #ffc1b6; background: #36191c}
+.adv-pos-pill.token-enemy.danger {border-color: #ff4f4f; color: #fff; background: #5a1820; animation: adv-pulse-danger .8s ease-in-out infinite}
+.adv-pos-pill.token-dagger {border-color: #c58cff99; color: #e7c9ff; background: #2b1a3b}
+.adv-cut-panel {position: absolute; top: 5.55rem; left: .85rem; z-index: 3; width: min(365px, calc(100% - 1.7rem)); display: grid; grid-template-columns: 84px 1fr; gap: .68rem; padding: .6rem; border-radius: .68rem; border: 1px solid #f2ad5c70; background: #160d15f2; box-shadow: 0 14px 36px #0000008c; transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease}
+.adv-cut-panel.is-acting {border-color: #ffd07a; box-shadow: 0 0 28px #ff9a3659, 0 14px 36px #00000099; transform: translateY(-2px)}
+.adv-cut-panel.is-danger-beat {border-color: #ff5b4d; box-shadow: 0 0 26px #ff403359, 0 14px 36px #00000099}
+.adv-cut-media {position: relative; width: 84px; aspect-ratio: 9 / 16; border-radius: .45rem; overflow: hidden; background: #0b060a; border: 1px solid #ffffff20; cursor: pointer}
+.adv-cut-media img,.adv-cut-media video {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block}
+.adv-cut-media video {opacity: 0; transition: opacity .15s}
+.adv-cut-media video.is-playing {opacity: 1}
+.adv-skip-cut {position: absolute; inset: auto .25rem .25rem; z-index: 2; padding: .2rem .35rem; font-size: .68rem; border-radius: .35rem; background: #120a10e6}
+.adv-cut-body {display: flex; flex-direction: column; justify-content: center; gap: .25rem; min-width: 0}
+.adv-cut-tag {font-size: .7rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--amber)}
+.adv-cut-body h4 {margin: 0; font-size: .95rem; line-height: 1.2}
+.adv-cut-body p {margin: 0; font-size: .8rem; line-height: 1.38; color: #e2d4c8}
+.adv-danger-bar {height: 6px; margin-top: .22rem; border-radius: 999px; background: #341b24; overflow: hidden; border: 1px solid #ff6b5c4d}
+.adv-danger-fill {height: 100%; width: 100%; background: linear-gradient(90deg, #ff3e3e, #ffb347); transform-origin: left center}
+.adv-damage-flash {position: absolute; inset: 0; z-index: 4; pointer-events: none; display: grid; place-items: center; opacity: 0; background: radial-gradient(circle, #ff323218 25%, #b8141490 100%); transition: opacity .18s ease}
+.adv-damage-flash.is-active {opacity: 1}
+.adv-damage-popup {padding: .5rem 1rem; border-radius: .5rem; border: 1px solid #ff8c7a; background: #2c0b10e8; color: #ffd4cc; font-weight: 900; font-size: 1.25rem; letter-spacing: .06em; transform: scale(.92); transition: transform .18s ease}
+.adv-damage-flash.is-active .adv-damage-popup {transform: scale(1.04)}
+.adv-danger-kicker {color: #ff8e7e !important}
+.adv-death-overlay>div {border-color: #ff5c4d88}
+.adv-xp-overlay>div,.adv-xp-card {width: min(100%, 540px); text-align: left}
+.adv-xp-banner {margin: .4rem 0 .85rem; padding: .52rem .75rem; border-radius: .5rem; border: 1px solid #f2ad5c66; background: #2b1b15; color: var(--amber); font-weight: 800; letter-spacing: .08em; text-align: center}
+.adv-xp-grid {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-bottom: .75rem}
+.adv-xp-stat {padding: .5rem .65rem; border-radius: .5rem; border: 1px solid #ffffff1c; background: #191018}
+.adv-xp-stat span {display: block; font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em}
+.adv-xp-stat strong {font-size: .95rem; color: #fff}
+.adv-xp-loot {margin: 0 0 .75rem; font-size: .86rem; color: #e8d8ca; line-height: 1.4}
+.adv-xp-choice {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; margin-bottom: .85rem; padding: .6rem .75rem; border-radius: .55rem; border: 1px solid #ffd27a55; background: #281b14}
+.adv-xp-choice p {margin: 0; font-size: .83rem; color: #f6e4ca}
+.adv-inv-card {width: min(100%, 620px) !important; text-align: left}
+.adv-inv-head {display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem; margin-bottom: .75rem}
+.adv-inv-head h3 {margin: 0}
+.adv-inv-head span {font-size: .86rem; font-weight: 700; color: var(--amber)}
+.adv-inv-grid {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-bottom: .65rem}
+.inv-slot {display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: .2rem; min-height: 62px; padding: .45rem .55rem; border-radius: .5rem; border: 1px solid #ffffff22; background: #180f18; color: var(--text); text-align: left; font-size: .76rem; cursor: pointer}
+.inv-slot.empty {opacity: .42; cursor: default}
+.inv-slot.selected {border-color: var(--amber); background: #2c1d19}
+.inv-slot.embedded {border-color: #c58cff; background: #271936}
+.inv-slot-tag {font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); font-weight: 800}
+.inv-slot-name {font-weight: 700; line-height: 1.2}
+.adv-inv-detail {margin: 0 0 .65rem; padding: .5rem .65rem; border-radius: .45rem; background: #170e16; border: 1px solid #ffffff14; font-size: .82rem; color: #e6d7ca}
+.adv-abilities-box {margin-bottom: .85rem}
+.adv-abilities-box .chapter {margin: 0 0 .35rem}
+.adv-abilities-pills {display: flex; flex-wrap: wrap; gap: .38rem}
+.adv-abilities-pills span {padding: .24rem .52rem; border-radius: .4rem; border: 1px solid #c58cff55; background: #251734; font-size: .76rem; color: #edd8ff}
+.adventure-controls {position: absolute; inset: auto .8rem .8rem; z-index: 3; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .55rem; pointer-events: none}
+.adventure-controls button {pointer-events: auto; touch-action: none; min-width: 44px; min-height: 44px; font-weight: 750; display: inline-flex; align-items: center; justify-content: center; gap: .35rem}
 .adventure-controls button:active {background: #65412e}
-.adventure-controls .primary {max-width: 16ch; background: var(--amber); color: #21120e; border-color: #ffe4b9; overflow-wrap: anywhere; line-height: 1.2}
+.adventure-controls .primary {background: var(--amber); color: #21120e; border-color: #ffe4b9}
 .adventure-controls .in-reach {box-shadow: 0 0 0 3px #f2ad5c66}
+.adv-action-deck {display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; max-width: min(560px, 68%)}
+.adv-action-deck button kbd {font-family: inherit; font-size: .72rem; padding: .1rem .32rem; border-radius: .28rem; background: #00000045; border: 1px solid #ffffff26; color: inherit}
+.is-blinking {border-color: #ffe2a8 !important; background: #f2ad5c !important; color: #1b0f0a !important; box-shadow: 0 0 0 2px #fff2d6, 0 0 22px #ff9d3b; animation: adv-btn-blink .75s ease-in-out infinite}
 .adventure-pad {display: grid; grid-template-columns: repeat(3, minmax(44px,1fr)); gap: .3rem}
 .adventure-pad [data-move=up] {grid-column: 2}
 .adventure-pad [data-move=left] {grid-column: 1}
-.adventure-summary {position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; padding: clamp(.6rem,2.6vw,1.4rem); background: #130d14c2}
-#adventure-summary {background: linear-gradient(90deg,#150d18f2,#150e1db2),var(--summary-art, none) center 48% / cover}
-.adventure-summary-box {width: min(100%, 31rem); max-height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-color: #997254 #25181f; padding: clamp(.9rem,3.4vw,1.8rem); border-radius: 1rem; border: 1px solid #ce99636e; background: linear-gradient(145deg,#33201f,#241623 80%); box-shadow: 0 1.2rem 3rem #0b070a97, inset 0 1px #ffe1bd24}
-.adventure-scene-cue {background: #0e0e13a1}
-.adventure-scene-cue .adventure-summary-box {text-align: center}
-.adventure-scene-cue h3,.adventure-defeat h3 {font-size: clamp(1.55rem,4vw,2.35rem)}
-.adventure-scene-cue .primary {box-shadow: 0 0 0 .25rem #ffc58042, 0 .25rem 1.1rem #e7954c61; animation: adventure-cue-glow 1.65s ease-in-out 3}
-.adventure-stage[data-cue="danger"] #adventure-action.in-reach {animation: adventure-cue-glow 1.3s ease-in-out 3}
-@keyframes adventure-cue-glow {
-  50% {box-shadow: 0 0 0 .42rem #ffc58079, 0 .25rem 1.8rem #e7954c9a}
-}
-.adventure-defeat .adventure-summary-box {border-color: #ef927773; background: linear-gradient(145deg,#45221f,#241623 80%)}
-.adventure-lesson .adventure-summary-box {width: min(100%, 39rem); display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); align-items: center; gap: 1.1rem}
-.adventure-lesson video {display: block; width: 100%; max-height: 20rem; aspect-ratio: 9 / 16; object-fit: contain; border: 1px solid var(--line); border-radius: .65rem; background: #140d14}
-.adventure-lesson h3,.adventure-bag-box h3 {margin-top: 0; font-size: clamp(1.45rem,4vw,2.25rem)}
-.adventure-bag-slots {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .42rem; margin: .85rem 0 1rem; list-style: none; padding: 0}
-.adventure-bag-slots li {display: grid; place-items: center; min-height: 3.2rem; padding: .35rem; border: 1px solid #e7b47a65; border-radius: .45rem; background: #190f1a; text-align: center; font-size: .78rem; line-height: 1.25; overflow-wrap: anywhere}
-.adventure-bag-slots li:empty {border-style: dashed}
-.adventure-summary-heading .chapter {margin: 0 0 .35rem}
-.adventure-summary-heading h3 {margin: 0 0 .55rem; font-size: clamp(1.55rem, 4vw, 2.5rem)}
-.adventure-summary-heading>p:last-child {margin: 0; color: var(--muted); line-height: 1.45}
-.adventure-summary-stats {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin: .9rem 0}
-.adventure-summary-stats>div {min-width: 0; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: .55rem; background: #190f1a}
-.adventure-summary-stats dt {color: var(--amber); font-weight: 750; font-size: .78rem}
-.adventure-summary-stats dd {margin: .1rem 0 0; color: var(--text); overflow-wrap: break-word; font-weight: 750; line-height: 1.32}
-.adventure-summary-score {grid-column: 1 / -1; display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem}
-.adventure-summary-inventory h4 {margin: 0 0 .4rem; font-size: .92rem}
-.adventure-summary-inventory ul {display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; margin: 0}
-.adventure-summary-inventory li {max-width: 100%; padding: .3rem .55rem; border: 1px solid var(--line); border-radius: .5rem; background: #342026; font-size: .83rem; overflow-wrap: anywhere}
-.adventure-summary-actions {display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem}
-.adventure-footer {display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; padding: .75rem 1rem; color: var(--muted); font-size: .9rem}
+.adv-loot-strip {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .8rem; padding: .55rem 1rem; border-top: 1px solid var(--line); background: #191018}
+.adv-loot-chips {display: flex; flex-wrap: wrap; gap: .35rem}
+.adv-loot-chip {padding: .2rem .5rem; border-radius: .4rem; border: 1px solid #f2ad5c4d; background: #281b19; font-size: .74rem; font-weight: 700; color: #f6dec1}
+.adv-cam-tools {display: flex; flex-wrap: wrap; gap: .32rem}
+.adv-cam-btn {padding: .3rem .58rem; border-radius: .42rem; font-size: .75rem; font-weight: 700; min-height: 32px}
+.adv-cam-btn[aria-pressed="true"] {border-color: var(--amber); background: #3b2418; color: #ffe3b8}
+.adventure-footer {display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; padding: .7rem 1rem; color: var(--muted); font-size: .88rem; border-top: 1px solid #ffffff12}
 .adventure-footer p {margin: 0}
-#adventure-status {color: var(--amber)}
-@supports (backdrop-filter: blur(10px)) {
-  .adventure-hud>* {background: #221423d9; backdrop-filter: blur(10px)}
-}
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .adventure-hud>*,.adventure-start>div {background: #221423; backdrop-filter: none}
-  .adventure-summary {background: #130d14}
-}
-@media (prefers-reduced-motion: reduce) {
-  .adventure-stage canvas {transition: none}
-  .adventure-scene-cue .primary {animation: none}
-  .adventure-stage[data-cue="danger"] #adventure-action.in-reach {animation: none}
+#adventure-status {color: var(--amber); font-weight: 600}
+@keyframes adv-btn-blink {0%,100% {box-shadow: 0 0 0 2px #fff3d6, 0 0 18px #ff9a36} 50% {box-shadow: 0 0 0 4px #ffffff, 0 0 30px #ffbe5c; background: #ffd085}}
+@keyframes adv-pulse-danger {0%,100% {opacity: 1} 50% {opacity: .68}}
+@keyframes adv-stage-shake {0%,100% {transform: translate3d(0,0,0)} 20% {transform: translate3d(-7px,2px,0)} 45% {transform: translate3d(7px,-3px,0)} 70% {transform: translate3d(-5px,1px,0)}}
+@media (max-width: 780px) {
+  .adventure-stage {height: clamp(580px,82svh,700px)}
+  .adv-zone-card,.adv-objective-card {max-width: 100%; text-align: left; margin-left: 0}
+  .adv-pos-row {justify-content: flex-start}
+  .adv-cut-panel {top: auto; bottom: 8.2rem; left: .65rem; right: .65rem; width: auto; grid-template-columns: 64px 1fr; padding: .48rem}
+  .adv-cut-media {width: 64px}
+  .adv-action-deck {max-width: 100%}
+  .adv-inv-grid {grid-template-columns: repeat(3, minmax(0, 1fr))}
 }
 @media (max-width: 580px) {
-  .adventure {width: min(1160px, calc(100% - 1.5rem))}
-  .adventure-stage {height: clamp(440px,75svh,620px)}
-  .adventure-hud {display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto); gap: .4rem; padding: .55rem; align-items: start}
-  .adventure-hud>* {padding: .4rem .6rem}
-  .adventure-hud p {font-size: .8rem}
-  .adventure-quest {grid-row: 2; grid-column: 1 / -1; max-width: 100%; justify-self: start}
-  .adventure-vitals {grid-row: 1; grid-column: 2; min-width: 6.7rem; justify-self: end}
-  .adventure-controls button:not(.primary) {padding-inline: .45rem}
-  .adventure-control-actions {flex-direction: column; gap: .35rem}
-  .adventure-lesson .adventure-summary-box {grid-template-columns: 1fr; gap: .75rem}
-  .adventure-lesson video {width: auto; max-width: 100%; height: min(15rem, 35svh); margin-inline: auto}
-  .adventure-summary-actions button {flex: 1 1 auto}
+  .adventure-hud {padding: .6rem}
+  .adventure-hud p {font-size: .78rem}
+  .adventure-controls {inset: auto .55rem .55rem; gap: .4rem}
+  .adventure-controls button {padding: .42rem .58rem; font-size: .78rem; min-height: 40px}
+  .adv-bars {grid-template-columns: 1fr}
   .site-header nav a {padding-inline: .43rem}
   .site-header nav button {padding-inline: .55rem}
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-blinking,.adv-pos-pill.token-enemy.danger,.adventure-stage.is-hit {animation: none !important}
 }
