@@ -497,3 +497,9 @@ body {transition: background-color .6s}
 .profile-dialog[data-frame="chama"] .avatar-stage {border-color:#ffaa58;box-shadow:0 0 20px #ff6c4455}
 .profile-dialog[data-frame="runa"] .avatar-stage {border-color:#c9a1ff;box-shadow:0 0 20px #a96cff55}
 @media(max-width:480px){.profile-dialog .account-row {grid-template-columns:1fr}}
+.adv-topbar,.adventure-hud,.adv-loot-strip,.adv-cam-tools,.adventure-pad {display:none!important}
+#adventure-inv-toggle {position:absolute;top:.8rem;right:.8rem;z-index:4;display:grid;place-items:center;width:46px;height:46px;padding:0;background:#22161deb;border-color:#df9d5d;color:#ffd094}
+#adventure-joystick {display:none;width:108px;height:108px;border-radius:50%;place-items:center;border:1px solid #ffd09d70;background:#23162266;touch-action:none;pointer-events:auto}
+#adventure-joystick span {width:44px;height:44px;border-radius:50%;background:#ffd094b0;border:1px solid #ffe9c9;pointer-events:none}
+@media(pointer:coarse){#adventure-joystick {display:grid}}
+.adv-xp-overlay>div,.adv-inv-overlay>div,.adv-death-overlay>div {border:2px solid #cb8549;border-radius:0;background:linear-gradient(135deg,#3c221d,#190f16 75%);box-shadow:inset 0 0 0 3px #2a1721,inset 0 0 0 4px #a36845}

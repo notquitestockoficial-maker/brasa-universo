@@ -416,7 +416,9 @@ const PHASES = [
             sfx.mark();
           },
           onMid(ctx) {
-            ctx.nudgeLucas(0.42, 0, -15.4, Math.PI);
+            const dagger = world.thrownDagger.visible ? world.thrownDagger : null;
+            const landing = dagger?.getWorldPosition(new T.Vector3());
+            ctx.nudgeLucas(landing ? landing.x + .42 : .42, 0, landing ? landing.z + .7 : -15.4, Math.PI);
             ctx.hideEmbeddedDagger();
             ctx.setEquipment('rusty');
             ctx.spawnBurst(ctx.lucasPos(), 0xff9a44);
@@ -523,9 +525,10 @@ const PHASES = [
           { role: 'info', text: 'Frente: Taverna & Forja' },
         ],
         choreography: {
-          duration: 0.75,
-          pose: 'olhar',
-          camOffset: [4.5, 4.2, 8.2],
+          duration: 2.9,
+          kind: 'villageGate',
+          pose: 'andando',
+          camOffset: [3.2, 3.8, 9.6],
         },
         checkpointAfter: 'Vila de Brasa (Noite)',
       },
@@ -1055,7 +1058,7 @@ const PHASES = [
           pose: 'ninja',
           camOffset: [6.0, 3.8, 8.8],
           onStart(ctx) {
-            ctx.gainXp(280);
+
             sfx.xp();
           },
         },
@@ -1063,11 +1066,10 @@ const PHASES = [
     ],
     xpSummary: {
       kicker: 'Fase 3 Concluída · Episódio 04',
-      title: 'Sobreviveu ao Corvo!',
-      newLevel: 4,
-      hpGain: 40,
-      enGain: 30,
-      xpBonus: 280,
+      title: 'Cerco das Três Guildas',
+      newLevel: 3,
+      hpGain: 0,
+      enGain: 0,
       lootText: 'Relíquia coletada: Pena do Corvo · Recompensa na vila: R$ 1.000 · Cerco das Três Guildas.',
       hasWolfSellChoice: false,
       isFinal: true,
@@ -1604,6 +1606,20 @@ function buildWorld(worldId) {
     const lOrb = loot.part('crystal', 0xff9b4a, [0, 1.0, 0], [0.35, 0.55, 0.35], true);
     animated.push(lOrb);
   } else if (worldId === 'vila') {
+    const gate = makePropGroup('gate', 0, .6);
+    for (const side of [-1, 1]) {
+      gate.part('box', 0x504758, [side*3.5,2.35,0], [1.15,4.7,1.3]);
+      const hinge = new T.Group();
+      hinge.position.set(side*2.8,0,0);
+      const panel = gate.part('box', 0x57372d, [-side*1.39,1.66,0], [2.78,3.32,.27]);
+      hinge.add(panel);
+      for (const y of [.72,2.65]) {
+        const brace = gate.part('box', 0x322733, [-side*1.39,y,.16], [2.78,.2,.12]);
+        hinge.add(brace);
+      }
+      gate.group.add(hinge);
+    }
+    gate.part('box', 0x5e5463, [0,4.2,0], [7.4,.8,1.4]);
     const smith = makePropGroup('smith', 0, -12.8, true);
     smith.part('box', 0x432b2d, [0, 0.55, 0], [1.4, 1.0, 1.0]);
     smith.part('box', 0xff8c42, [0, 1.15, 0], [0.8, 0.35, 0.6], true);
@@ -1657,6 +1673,23 @@ function buildWorld(worldId) {
     board.part('box', 0xf2ad5c, [2.7, 2.2, -1.8], [0.75, 2.4, 0.12], true);
   }
 
+  // The frame sits beyond the walkable geometry and moves with the game camera.
+  const frameName = {floresta:'floresta',vila:'vila',mina:'mina',forja:'forja',corvo:'corvo',perseguicao:'perseguicao'}[worldId];
+  let backdrop;
+  function addBackdrop() {
+    const texture = new T.TextureLoader().load(`assets/aventura/${frameName}.webp`);
+    texture.colorSpace = T.SRGBColorSpace;
+    const geometry = new T.PlaneGeometry(60,23);
+    const material = new T.MeshBasicMaterial({map:texture,color:0xaaa09a,fog:false,transparent:true,opacity:.55,depthWrite:false});
+    const mesh = new T.Mesh(geometry,material);
+    mesh.position.set(-8,8,-29.5);
+    mesh.rotation.y = .19;
+    mesh.renderOrder = -1;
+    group.add(mesh);
+    return {texture,geometry,material};
+  }
+  if (frameName) backdrop = addBackdrop();
+
   return {
     group,
     ring,
@@ -1670,6 +1703,7 @@ function buildWorld(worldId) {
     fogNear: pal.fogNear,
     fogFar: pal.fogFar,
     dispose() {
+      if (backdrop) for (const resource of Object.values(backdrop)) resource.dispose();
       skyTex.dispose();
       grassTex.dispose();
       roadTex.dispose();
@@ -1710,7 +1744,7 @@ function renderTopbar() {
   ui.enBar.style.width = `${Math.max(0, Math.min(100, (state.en / state.maxEn) * 100))}%`;
   ui.xpText.textContent = `${state.xp} / ${state.xpNeed}`;
   ui.xpBar.style.width = `${Math.max(0, Math.min(100, (state.xp / state.xpNeed) * 100))}%`;
-  ui.invToggle.textContent = `Inventário (${state.inventory.length}/${MAX_SLOTS})`;
+  ui.invToggle.setAttribute('aria-label', `Inventário (${state.inventory.length}/${MAX_SLOTS})`);
   ui.checkpoint.textContent = 'Checkpoint: ' + state.checkpointName;
 }
 
@@ -1752,27 +1786,15 @@ function renderPosPills(items = []) {
   });
 }
 
-function setCutMedia(cutSlug, replay = false) {
+function setCutMedia(cutSlug) {
   if (!cutSlug) {
     ui.cut.hidden = true;
     return;
   }
-  ui.cut.hidden = false;
-  const imgSrc = `assets/jogo/${cutSlug}.webp`;
-  const vidSrc = `assets/jogo/${cutSlug}.mp4`;
-  if (ui.cutImg.getAttribute('src') !== imgSrc) ui.cutImg.src = imgSrc;
-
-  if (replay || ui.cutVideo.dataset.slug !== cutSlug) {
-    ui.cutVideo.dataset.slug = cutSlug;
-    ui.cutVideo.classList.remove('is-playing');
-    if (ui.cutVideo.getAttribute('src') !== vidSrc) ui.cutVideo.src = vidSrc;
-    else ui.cutVideo.currentTime = 0;
-    ui.cutVideo.loop = state.mode === 'WALK';
-    ui.cutVideo.play().then(
-      () => ui.cutVideo.classList.add('is-playing'),
-      () => ui.cutVideo.classList.remove('is-playing')
-    );
-  }
+  ui.cut.hidden = true;
+  ui.cutVideo.pause();
+  ui.cutVideo.dataset.slug = cutSlug;
+  ui.cutImg.src = `assets/jogo/${cutSlug}.webp`;
 }
 
 ui.cutVideo.addEventListener('ended', () => {
@@ -1799,9 +1821,7 @@ function clearBlinkingButtons() {
 
 function renderActionDeck(activeCmd = null) {
   clearBlinkingButtons();
-  const hasWire = state.abilities.includes('Fio de Brasa');
-  ui.cmdWire.hidden = !hasWire && activeCmd !== 'wire';
-  ui.cmdStory.hidden = activeCmd !== 'story';
+  for (const [command, button] of Object.entries(CMD_BUTTONS)) button.hidden = command !== activeCmd;
 
   if (activeCmd && CMD_BUTTONS[activeCmd]) {
     const btn = CMD_BUTTONS[activeCmd];
@@ -2111,8 +2131,8 @@ function enterStep(idx) {
     ui.danger.hidden = !(state.dangerTotal > 0);
     ui.dangerFill.style.transform = 'scaleX(1)';
     ui.skipCut.hidden = step.cmd !== 'story';
-    setFreezeGray(Boolean(step.freezeGray));
-    renderActionDeck(step.cmd);
+    setFreezeGray(false);
+    renderActionDeck(step.cmd === 'story' ? null : step.cmd);
     sfx.cue();
     say(step.cutTitle + ' — siga o comando piscando!');
   }
@@ -2217,6 +2237,13 @@ function stepChoreography(dt) {
   if (!c.midFired && t >= 0.45) {
     c.midFired = true;
     if (typeof ch.onMid === 'function') ch.onMid(ctx);
+  }
+
+  if (ch.kind === 'villageGate') {
+    const hinges = world.props.gate.children.filter(part=>part.isGroup);
+    hinges.forEach((hinge,index)=>{hinge.rotation.y=(index?1:-1)*T.MathUtils.smoothstep(t,.06,.56)*1.62;});
+    pivot.position.z = T.MathUtils.lerp(3.6,-3.7,T.MathUtils.smoothstep(t,.41,1));
+    return t>.41?'andando':'olhar';
   }
 
   // Special choreography: Ep 2 Jump to Branch + Throw Knife into Wolf!
@@ -2342,9 +2369,9 @@ function openXpScreen(phase) {
 
   ui.xpKicker.textContent = sum.kicker;
   ui.xpTitle.textContent = sum.title;
-  ui.xpBanner.textContent = `NÍVEL ${sum.newLevel - 1} → NÍVEL ${sum.newLevel}`;
+  ui.xpBanner.textContent = sum.isFinal ? "ÚLTIMO NÍVEL CONFIRMADO · 3" : `NÍVEL ${sum.newLevel - 1} → NÍVEL ${sum.newLevel}`;
   ui.xpGrid.innerHTML = `
-    <div class="adv-xp-stat"><span>XP da Fase</span><strong class="tabular">+${sum.xpBonus} XP</strong></div>
+    <div class="adv-xp-stat"><span>XP da Fase</span><strong class="tabular">${sum.isFinal ? "Sem XP exibido" : "Subiu de nível"}</strong></div>
     <div class="adv-xp-stat"><span>Vida Máxima</span><strong class="tabular">${state.maxHp} (+${sum.hpGain})</strong></div>
     <div class="adv-xp-stat"><span>Energia Máxima</span><strong class="tabular">${state.maxEn} (+${sum.enGain})</strong></div>
     <div class="adv-xp-stat"><span>Itens no Inventário</span><strong class="tabular">${state.inventory.length} / ${MAX_SLOTS}</strong></div>
@@ -2413,7 +2440,8 @@ function sizeRenderer() {
 
 function updateCamera(dt) {
   const c = state.choreo;
-  let desiredAim = look.set(pivot.position.x * 0.64, pivot.position.y + 2.15, pivot.position.z - 2.0);
+  const portrait = camera.aspect < 1;
+  const desiredAim = look.set(pivot.position.x, pivot.position.y + 2.05, pivot.position.z - (portrait ? .65 : 2.1));
   let desiredPos = new T.Vector3();
 
   if (c && c.ch.kind === 'branchJumpThrow') {
@@ -2453,9 +2481,9 @@ function updateCamera(dt) {
       oy = 4.6;
       oz = 8.2;
     } else if (state.currentWorld === 'floresta') {
-      ox = 6.8;
-      oy = 3.2;
-      oz = 7.4;
+      ox = portrait ? 4.4 : 7.2;
+      oy = portrait ? 4.7 : 3.5;
+      oz = portrait ? 12.8 : 8.4;
     }
     desiredPos.set(desiredAim.x + ox, desiredAim.y + oy, desiredAim.z + oz);
   }
@@ -2492,6 +2520,9 @@ function tick(rawDt) {
       }
     }
   }
+
+  if (!ui.invOverlay.hidden) return;
+  if (state.mode === 'SEQUENCE' && currentStep()?.cmd === 'story') startChoreography(currentStep());
 
   // Danger Timer countdown
   if (state.mode === 'SEQUENCE' && state.dangerTotal > 0) {
@@ -2531,16 +2562,11 @@ function tick(rawDt) {
       pivot.position.z = T.MathUtils.clamp(pivot.position.z + dz * spd, -19.5, 5.4);
       yaw = Math.atan2(dx, dz);
 
-      const step = currentStep();
-      if (step && step.targetPos) {
-        const dist = Math.hypot(pivot.position.x - step.targetPos.x, pivot.position.z - step.targetPos.z);
-        ui.cmdInteract.classList.toggle('in-reach', dist <= (step.reach || 2.5));
-        if (dist <= (step.reach || 2.5) * 0.85) {
-          pressedMoves.clear();
-          enterStep(state.stepIndex + 1);
-        }
-      }
     }
+    const step = currentStep();
+    const nearby = step?.targetPos && Math.hypot(pivot.position.x-step.targetPos.x,pivot.position.z-step.targetPos.z) <= (step.reach || 2.5);
+    ui.cmdInteract.hidden = !nearby;
+    ui.cmdInteract.classList.toggle('in-reach', Boolean(nearby));
     pose = moving ? 'andando' : 'parado';
   }
 
@@ -2624,6 +2650,7 @@ function startGame() {
   setEquipment('none');
 
   ui.canvas.hidden = false;
+  ui.invToggle.hidden = false;
   ui.topbar.hidden = false;
   ui.hud.hidden = false;
   ui.controls.hidden = false;
@@ -2773,3 +2800,34 @@ for (const btn of ui.controls.querySelectorAll('[data-move]')) {
     btn.addEventListener(type, (e) => pressedMoves.delete(e.pointerId));
   }
 }
+
+const stick = $('adventure-joystick');
+const knob = stick.firstElementChild;
+let stickPointer = null;
+function steer(event) {
+  const bounds = stick.getBoundingClientRect();
+  const x = (event.clientX-bounds.left-bounds.width/2)/(bounds.width/2);
+  const y = (event.clientY-bounds.top-bounds.height/2)/(bounds.height/2);
+  const scale = Math.max(1,Math.hypot(x,y));
+  knob.style.transform = `translate(${x/scale*28}px,${y/scale*28}px)`;
+  for (const [axis,value] of [['x',x],['y',y]]) {
+    const key = 'stick-'+axis;
+    if (Math.abs(value)<.22) pressedMoves.delete(key);
+    else pressedMoves.set(key,axis==='x'?(value<0?'left':'right'):(value<0?'up':'down'));
+  }
+}
+stick.addEventListener('pointerdown',event=>{
+  if (stickPointer!==null) return;
+  event.preventDefault();
+  stickPointer=event.pointerId;
+  stick.setPointerCapture(stickPointer);
+  steer(event);
+});
+stick.addEventListener('pointermove',event=>{if (event.pointerId===stickPointer) steer(event);});
+for (const type of ['pointerup','pointercancel','lostpointercapture']) stick.addEventListener(type,event=>{
+  if (event.pointerId!==stickPointer) return;
+  stickPointer=null;
+  pressedMoves.delete('stick-x');
+  pressedMoves.delete('stick-y');
+  knob.style.transform='';
+});
