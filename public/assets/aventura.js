@@ -1,369 +1,405 @@
-
 import * as T from './three/three.module.js';
 import {createLucas} from './lucas-model.js';
+import {buildWorld} from './aventura-cenarios.js';
+import {chapters,lessons} from './aventura-roteiro.js';
 
-const ui = Object.fromEntries(['canvas','stage','hud','chapter','zone','objective','start','finish','play','replay','controls','action','status'].map(name=>[name,document.querySelector('#adventure-'+name)]));
-const levels = [
-  {id:'floresta', name:'Floresta', sky:0x344b39, ground:0x3a5833, path:0x775a37, glow:0xffbe64, goal:'Encontre o baú coberto de musgo', targets:[[0,-7],[0,-17]]},
-  {id:'vila', name:'Vila', sky:0x28304f, ground:0x53464a, path:0x857270, glow:0xffa255, goal:'Chegue à forja e toque o sino', targets:[[0,-16]]},
-  {id:'mina', name:'Mina', sky:0x202339, ground:0x34334b, path:0x57506a, glow:0x71e8ec, goal:'Quebre três cristais para libertar a brasa', targets:[[0,-3],[2,-10],[-2,-17]]}
-];
+const ui = Object.fromEntries([
+  'canvas','stage','hud','chapter','zone','objective','step','start','play','controls','action','status',
+  'summary','summary-title','summary-copy','episode','xp','level','inventory','next','summary-replay',
+  'score','score-row','health','health-label','countdown','transition','transition-title','transition-copy',
+  'transition-next','defeat','retry','bag','bag-open','bag-close','bag-title','bag-level','bag-equipped','bag-slots',
+  'lesson','lesson-title','lesson-copy','lesson-done','lesson-video'
+].map(name=>[name,document.querySelector('#adventure-'+name)]));
 const keys = {KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const pressed = new Map();
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let renderer, scene, camera, pivot, lucas, world, targets;
-let level = 0, running = false, visible = false, request = 0, lastTime = 0, elapsed = 0, attack = 0, hit = null;
-let yaw = 0, jumping = 0, usedBranch = false;
 const cameraAim = new T.Vector3();
 const look = new T.Vector3();
+let renderer, scene, camera, pivot, lucas, world, dagger, magma;
+let chapterIndex=0, sceneIndex=0, stepIndex=0, played=0, equipment='none', yaw=0, elapsed=0, playing=false;
+let visible=false, request=0, lastTime=0, transition=0, moveAction=null, health=100, fangs=0, feathers=0;
+let checkpoint, reaction=0, reactionCooldown=0, marked=false, nextScene;
+const seen = new Set();
+const chapter = () => chapters[chapterIndex];
+const zone = () => chapter().scenes[sceneIndex];
+const target = () => world?.markers[stepIndex];
+const currentStep = () => zone().targets[stepIndex];
+const actionPoses = {jump:'pular',dodge:'furtivo',throw:'sacar',blink:'ninja',attack:'golpe'};
+const inReach = () => {
+  const marker=target();
+  return marker && Math.hypot(marker.x-pivot.position.x,marker.z-pivot.position.z)<2.35;
+};
+const lessonReady = () => !currentStep()?.tutorial || seen.has(currentStep().tutorial);
+const say = text => { ui.status.textContent=text; };
 
-function say(text) {
-  ui.status.textContent = text;
+function updateHealth() {
+  ui.health.value=health;
+  ui['health-label'].textContent='Vida '+health+'/100';
 }
 
-function buildWorld(zone) {
-  const group = new T.Group();
-  const materials = new Map();
-  const geometries = {
-    box:new T.BoxGeometry(1,1,1), cone:new T.ConeGeometry(1,1,5),
-    rock:new T.DodecahedronGeometry(1), sphere:new T.SphereGeometry(1,16,10),
-    crystal:new T.OctahedronGeometry(1), trunk:new T.CylinderGeometry(.73,1,1,7),
-    ring:new T.TorusGeometry(1,.07,8,26)
-  };
-  function mesh(kind,color,position,size,lit=false) {
-    const key = color+':'+lit;
-    if (!materials.has(key)) materials.set(key,lit?new T.MeshBasicMaterial({color}):new T.MeshLambertMaterial({color,flatShading:true}));
-    const item = new T.Mesh(geometries[kind],materials.get(key));
-    item.position.set(...position);
-    item.scale.set(...size);
-    group.add(item);
+function clearCue() {
+  reaction=0;
+  ui.countdown.hidden=true;
+  ui.stage.dataset.cue='';
+}
+
+function saveCheckpoint() {
+  checkpoint={sceneIndex,stepIndex,played,equipment,fangs,feathers,x:pivot.position.x,z:pivot.position.z};
+}
+
+function pauseInput() {
+  playing=false;
+  pressed.clear();
+  ui.controls.hidden=true;
+}
+
+function returnToPlay() {
+  playing=true;
+  ui.controls.hidden=false;
+  ui.canvas.focus({preventScroll:true});
+  resume();
+}
+
+function openLesson(id) {
+  const lesson=lessons[id];
+  seen.add(id);
+  pauseInput();
+  ui['lesson-title'].textContent=lesson.title;
+  ui['lesson-copy'].textContent=lesson.text;
+  ui['lesson-video'].src='assets/aventura/tutorial-'+id+'.mp4';
+  ui.lesson.hidden=false;
+  ui['lesson-title'].focus({preventScroll:true});
+  ui['lesson-video'].play().catch(()=>{});
+}
+
+function openBag() {
+  if (!playing || moveAction || transition || reaction) return;
+  pauseInput();
+  const level=chapter().number===2?(fangs?2:1):chapter().number===3?2:3;
+  const items=[];
+  if (fangs) items.push({name:'Presa de Cinzas',amount:fangs});
+  if (feathers) items.push({name:'Pena do Corvo',amount:feathers});
+  ui['bag-level'].textContent='Assassino · Nível '+level+' · '+items.length+'/12 espaços';
+  ui['bag-equipped'].textContent='Equipado · '+({none:'Nenhuma arma',rusty:'Adaga enferrujada',twins:'Presas Gêmeas'}[equipment]);
+  ui['bag-slots'].replaceChildren(...Array.from({length:12},(_,index)=>{
+    const item=document.createElement('li');
+    item.textContent=items[index]?items[index].name+' × '+items[index].amount:'Vazio';
+    item.dataset.filled=String(Boolean(items[index]));
     return item;
-  }
-  let seed = 85;
-  const random = () => {
-    seed = (Math.imul(1664525,seed)+1013904223)>>>0;
-    return seed/4294967296;
-  };
-  mesh('box',zone.ground,[0,-.33,-9],[70,.62,70]);
-  mesh('box',zone.path,[0,-.075,-9],[7,.14,45]);
-  if (zone.id==='vila') {
-    const stone=[0x807076,0x8c7d7f,0x74646f];
-    for(let row=0;row<43;row++) for(let column=0;column<8;column++) {
-      const offset=row%2?.39:0;
-      mesh('box',stone[(row*3+column)%3],[-3.05+column*.84+offset,.012,9.5-row*.83],[.78,.028,.77]);
-    }
-  }
-  for (let i=0;i<46;i++) {
-    const x=(random()-.5)*7, z=8-random()*37;
-    const pebble=mesh('rock',zone.id==='floresta'?0x5e533e:0x655969,[x,.006,z],[.18+random()*.23,.023,.14+random()*.24]);
-    pebble.rotation.y=random()*6;
-  }
-  if (zone.id==='floresta') {
-    for (let i=0;i<47;i++) {
-      const x=-(4+random()*19), z=14-random()*60, h=8+random()*14;
-      const thickness=.55+random()*.72;
-      mesh('trunk',i%3?0x514634:0x76644a,[x,h*.45,z],[thickness,h,thickness]);
-      mesh('trunk',0x887655,[x+thickness*.65,h*.45,z+.13],[.12,h*.85,.18]);
-      mesh('sphere',i%3?0x315739:0x527445,[x,h*.86,z],[3.3,3.3,2.5]);
-    }
-    for(let i=0;i<80;i++) {
-      const x=(i%2?1:-1)*(3.55+random()*4),z=9-random()*42;
-      mesh('cone',i%4?0x5e8642:0x97a65a,[x,.20,z],[.2,.4+random()*.5,.2]).rotation.z=(random()-.5)*.5;
-      if(i%6===0) mesh('sphere',0xe6cd81,[x,.4+random()*4,z],[.036,.036,.036],true);
-    }
-    for(let i=0;i<9;i++) {
-      const ray=mesh('box',0x71875e,[-20,7,11-i*6],[.035,13,.6],true);
-      ray.rotation.x=.32;
-    }
-    mesh('trunk',0x6d5942,[-4.2,4,-15.5],[.72,9,.76]);
-    mesh('trunk',0x796245,[-2.2,3.4,-15.5],[.28,4.7,.28]).rotation.z=-1.28;
-  } else if (zone.id==='vila') {
-    for (let i=0;i<10;i++) {
-      const side=i%2?1:-1,z=4-Math.floor(i/2)*6,x=side*(6.1+random()*.65),h=4+random()*1.5;
-      mesh('box',i%3?0xb98c66:0xd1ac7e,[x,h*.5,z],[3.6,h,4.2]);
-      mesh('cone',i%2?0x773f47:0x524359,[x,h+.8,z],[3.35,2.4,3.35]).rotation.y=Math.PI/4;
-      for(const dz of [-1.25,1.25]) {
-        mesh('box',0x422e38,[x-side*1.83,h*.52,z+dz],[.13,h, .18]);
-        mesh('box',0xffbf63,[x-side*1.94,2.55,z+dz*.67],[.11,.65,.65],true);
-        mesh('box',0x664132,[x-side*2,2.55,z+dz*.67],[.12,.7,.075]);
-      }
-      mesh('box',0x513840,[x-side*1.86,.85,z],[.12,1.7,.76]);
-      mesh('box',0xe9984d,[x-side*2.6,2,z],[.19,.24,.19],true);
-    }
-    mesh('box',0x736276,[0,4,-25],[3,8,3]);
-    mesh('cone',0x563950,[0,9.2,-25],[2.5,2.6,2.5]).rotation.y=Math.PI/4;
-    mesh('sphere',0xffdc94,[0,6,-23.42],[.67,.67,.08],true);
-    mesh('box',0x553b40,[0,6.12,-23.32],[.075,.31,.06]);
-    mesh('box',0x553b40,[.10,6,-23.31],[.24,.07,.06]);
-    mesh('sphere',0xffe5b2,[-14,16,-28],[2.2,2.2,2.2],true);
-  } else {
-    for(let i=0;i<46;i++) {
-      const x=(i%2?1:-1)*(5+random()*12), z=10-random()*49, h=2+random()*7;
-      mesh('rock',i%3?0x45435c:0x56576e,[x,h*.39,z],[1.4+random()*2,h*.7,1.6+random()*2]).rotation.y=random()*6;
-      if(i%3===0) {
-        const point=mesh('crystal',i%2?0x6ce0ed:0x759ae4,[x*.85,1.1,z],[.45,1.2+random(),.52],true);
-        point.rotation.z=(random()-.5)*.42;
-      }
-    }
-    mesh('rock',0x514963,[0,1.5,-29],[7,4.5,3.5]);
-    mesh('sphere',0xff8b4f,[0,3,-25.8],[.64,.64,.22],true);
-  }
-  const batches=new Map();
-  for (const item of group.children) {
-    const key=item.geometry.id+':'+item.material.id;
-    if (!batches.has(key)) batches.set(key,[]);
-    batches.get(key).push(item);
-  }
-  for (const items of batches.values()) {
-    if (items.length<2) continue;
-    const batch=new T.InstancedMesh(items[0].geometry,items[0].material,items.length);
-    items.forEach((item,index)=>{
-      item.updateMatrix();
-      batch.setMatrixAt(index,item.matrix);
-      group.remove(item);
-    });
-    group.add(batch);
-  }
-  const markers = zone.targets.map(([x,z],index)=>{
-    const ring=mesh('ring',zone.glow,[x,.06,z],[.88,.88,1],true);
-    ring.rotation.x=-Math.PI/2;
-    if(zone.id==='floresta') {
-      const shape=new T.Group();
-      group.add(shape);
-      shape.position.set(x,0,z);
-      function part(kind,color,position,size,lit=false) {
-        const piece=mesh(kind,color,position,size,lit);
-        shape.add(piece);
-        return piece;
-      }
-      if(index===0) {
-        part('box',0x775035,[0,.46,0],[1.3,.85,1.04]);
-        part('box',0x946744,[0,.9,0],[1.37,.28,1.10]);
-        part('box',0x617447,[0,.99,0],[1.12,.11,.83]);
-        part('box',0xdfac58,[.66,.57,0],[.09,.24,.22],true);
-        part('box',0x422d2b,[0,.63,-.34],[1.35,.14,.13]);
-        part('box',0x422d2b,[0,.63,.34],[1.35,.14,.13]);
-      } else {
-        part('rock',0x667078,[0,1.42,.12],[.70,.66,1.53]);
-        part('rock',0x899091,[0,1.64,.94],[.77,.84,.63]);
-        part('rock',0x747d80,[0,1.96,1.47],[.52,.51,.61]);
-        part('box',0xa0a39c,[0,1.76,1.98],[.54,.27,.55]);
-        part('box',0x292d38,[0,1.91,2.23],[.45,.19,.13]);
-        for(const side of [-1,1]) {
-          part('cone',0x70747d,[side*.37,2.57,1.28],[.27,.78,.24]).rotation.z=-side*.15;
-          part('sphere',0xffc641,[side*.42,2.04,1.76],[.12,.067,.13],true);
-          for(const zLeg of [-.77,.69]) {
-            part('trunk',0x666571,[side*.39,.73,zLeg],[.17,1.34,.23]);
-            part('rock',0x40434e,[side*.39,.18,zLeg+.13],[.25,.22,.34]);
-          }
-          for(const k of [0,1,2]) {
-            const fissure=part('box',0xff8a45,[side*(.66-k*.036),1.50+k*.15,-.34+k*.27],[.06,.035,.29],true);
-            fissure.rotation.x=k%2?-.48:.46;
-          }
-        }
-        part('cone',0x565c69,[0,1.39,-1.64],[.40,1.42,.42]).rotation.x=-1.05;
-        ring.visible=false;
-        shape.visible=false;
-      }
-      return {x,z,ring,shape,done:false,life:index===0?1:3,locked:index!==0};
-    }
-    const shape=mesh(zone.id==='vila'?'sphere':'crystal',zone.glow,[x,1.3,z],zone.id==='mina'?[.7,1.18,.7]:[.43,.63,.43],true);
-    return {x,z,ring,shape,done:false};
-  });
-  return {group,markers,dispose(){
-    for(const item of group.children) if (item.isInstancedMesh) item.dispose();
-    for(const item of Object.values(geometries)) item.dispose();
-    for(const material of materials.values()) material.dispose();
-  }};
+  }));
+  ui.bag.hidden=false;
+  ui['bag-title'].focus({preventScroll:true});
 }
 
 function sizeRenderer() {
   const {clientWidth:width,clientHeight:height}=ui.stage;
-  if (!width || !height) return;
+  if (!width || !height || ui.canvas.hidden) return;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4,1000/width,860/height));
   renderer.setSize(width,height,false);
   camera.aspect=width/height;
-  camera.fov=width<600?57:45;
+  camera.fov=width<600?55:45;
   camera.updateProjectionMatrix();
+  if (world && !playing) paint(0);
 }
 
-function loadLevel(index) {
-  level=index;
-  const zone=levels[level];
+function refreshObjective() {
+  const next=currentStep();
+  ui.step.textContent='Cena '+(sceneIndex+1)+' de '+chapter().scenes.length;
+  ui.objective.textContent=next.prompt;
+  ui.action.textContent=marked?'Ativar Marca de Brasa':next.action;
+  ui.action.disabled=false;
+  ui.action.classList.toggle('in-reach',inReach() && lessonReady());
+}
+
+function loadScene(index, restore) {
+  sceneIndex=index;
+  stepIndex=restore?.stepIndex ?? 0;
+  transition=0;
+  moveAction=null;
+  elapsed=0;
+  marked=false;
+  reactionCooldown=0;
+  dagger.visible=false;
+  magma.visible=false;
+  clearCue();
+  pressed.clear();
   if (world) {
     scene.remove(world.group);
     world.dispose();
   }
-  world=buildWorld(zone);
-  targets=world.markers;
+  const currentZone=zone();
+  const targets=currentZone.targets.map((step,index)=>({...step,locked:index!==stepIndex}));
+  world=buildWorld(T,{...currentZone,targets});
+  world.markers.forEach((marker,index)=>{
+    marker.done=index<stepIndex;
+    if (marker.done) {
+      marker.ring.visible=false;
+      marker.shape.visible=currentZone.targets[index].kind==='chest';
+    }
+  });
   scene.add(world.group);
-  scene.background=new T.Color(zone.sky);
-  scene.fog=new T.FogExp2(zone.sky,.028);
-  pivot.position.set(0,0,3.2);
-  pivot.rotation.y=0;
-  yaw=index===0?Math.PI:0;
+  const sky=world.colors.sky;
+  scene.background=new T.Color(sky);
+  scene.fog=new T.FogExp2(sky,.029);
+  pivot.position.set(restore?.x ?? 0,0,restore?.z ?? 2.8);
+  yaw=Math.PI;
   pivot.rotation.y=yaw;
-  lucas.showEquipment(index===0?'none':index===1?'rusty':'twins');
-  attack=0;
-  hit=null;
-  jumping=0;
-  usedBranch=false;
+  lucas.showEquipment(equipment);
+  ui.stage.dataset.zone=currentZone.id;
+  ui.chapter.textContent='Episódio '+chapter().number;
+  ui.zone.textContent=currentZone.name;
+  refreshObjective();
+  updateHealth();
+  if (!restore) saveCheckpoint();
+  paint(0);
+}
+
+function finishChapter() {
+  const done=chapter();
+  const final=chapterIndex===chapters.length-1;
+  playing=false;
   pressed.clear();
-  ui.stage.dataset.zone=zone.id;
-  ui.chapter.textContent='Área '+(level+1)+' de '+levels.length;
-  ui.zone.textContent=zone.name;
-  ui.action.disabled=false;
-  ui.action.textContent=index===2?'Golpear':'Interagir';
-  showProgress();
-  cameraAim.set(0,2.5,1);
-  draw(0);
+  ui.hud.hidden=true;
+  ui.controls.hidden=true;
+  ui.summary.hidden=false;
+  ui.summary.style.setProperty('--summary-art','url("'+done.poster+'")');
+  ui.episode.textContent='Episódio '+String(done.number).padStart(2,'0')+' concluído';
+  ui['summary-title'].textContent=done.title;
+  ui['summary-copy'].textContent=done.ending;
+  ui.xp.textContent=done.xp;
+  ui.level.textContent=done.level;
+  ui.score.textContent=String(played);
+  ui['score-row'].hidden=false;
+  ui.inventory.replaceChildren(...done.inventory.map(name=>{
+    const item=document.createElement('li');
+    item.textContent=name;
+    return item;
+  }));
+  ui.next.hidden=final;
+  if (!final) ui.next.textContent='Ir para o episódio '+chapters[chapterIndex+1].number;
+  ui['summary-replay'].hidden=!final;
+  ui['summary-title'].focus({preventScroll:true});
+  say(final?'Aventura concluída.':'Episódio concluído.');
 }
 
-function showProgress() {
-  const remaining=targets.filter(target=>!target.done).length;
-  if(level===0) {
-    ui.objective.textContent=targets[0].done
-      ? usedBranch?'Lobo de cinzas · '+targets[1].life+'/3 · Adaga enferrujada':'Use o galho para escapar da investida'
-      : 'Encontre o baú · Inventário 0/12';
-    return;
-  }
-  ui.objective.textContent=levels[level].goal+(targets.length>1?' · '+(targets.length-remaining)+'/'+targets.length:'');
+function cueNextScene() {
+  pauseInput();
+  nextScene=sceneIndex+1;
+  ui.stage.dataset.cue='next';
+  ui['transition-title'].textContent=chapter().scenes[nextScene].name;
+  ui['transition-copy'].textContent=chapter().scenes[nextScene].intro || 'A jornada de Lucas continua.';
+  ui.transition.hidden=false;
+  ui['transition-next'].focus({preventScroll:true});
 }
 
-function collect(target) {
-  if (level===0 && target===targets[1]) {
-    target.life--;
-    target.shape.rotation.y=target.life%2?.18:-.12;
-    showProgress();
-    if (target.life>0) {
-      say('O lobo recua. Encontre outra abertura para golpear.');
-      return;
-    }
-  }
-  target.done=true;
-  target.shape.visible=false;
-  target.ring.visible=false;
-  ui.action.classList.remove('in-reach');
-  showProgress();
-  if(level===0 && target===targets[0]) {
-    lucas.showEquipment('rusty');
-    targets[1].locked=false;
-    targets[1].shape.visible=true;
-    targets[1].ring.visible=true;
-    say('Adaga enferrujada encontrada. O lobo de cinzas espreita adiante.');
+function startReaction(seconds) {
+  reaction=seconds;
+  ui.countdown.textContent='Aja em '+seconds+' s';
+  ui.countdown.hidden=false;
+  ui.stage.dataset.cue='danger';
+}
+
+function takeHit() {
+  clearCue();
+  marked=false;
+  dagger.visible=false;
+  lucas.showEquipment(equipment);
+  reactionCooldown=1.2;
+  health=Math.max(0,health-25);
+  updateHealth();
+  if (health>0) {
+    refreshObjective();
+    say('Lucas sofreu dano. Prepare o próximo comando.');
     return;
   }
-  if (targets.every(item=>item.done)) {
-    if (level+1<levels.length) {
-      loadLevel(level+1);
-      say(level===1?'Lobo de cinzas derrotado. Lucas encontrou o caminho para a vila.':'Você chegou à mina.');
+  pauseInput();
+  ui.stage.dataset.cue='defeat';
+  ui.defeat.hidden=false;
+  ui.retry.focus({preventScroll:true});
+  say('Lucas caiu. Retome do último checkpoint.');
+}
+
+function completeStep() {
+  const marker=target();
+  const step=currentStep();
+  if (--marker.life>0) {
+    marker.shape.rotation.y+=.22;
+    say('O alvo recua. Aproxime-se e repita o golpe.');
+    return;
+  }
+  played++;
+  marker.done=true;
+  marker.ring.visible=false;
+  if (!step.keep && ['wolf','giant','raven','coin','rune','fang','feather'].includes(step.kind)) marker.shape.visible=false;
+  if (step.equipment) {
+    equipment=step.equipment;
+    lucas.showEquipment(equipment);
+  }
+  if (step.fangs!==undefined) fangs=step.fangs;
+  if (step.feathers!==undefined) feathers=step.feathers;
+  say(step.result);
+  stepIndex++;
+  const next=target();
+  if (next) {
+    next.locked=false;
+    next.shape.visible=true;
+    next.ring.visible=true;
+    if (step.checkpoint) saveCheckpoint();
+    if (moveAction) {
+      ui.objective.textContent=currentStep().prompt;
     } else {
-      running=false;
-      pressed.clear();
-      ui.controls.hidden=true;
-      ui.finish.hidden=false;
-      ui.replay.focus({preventScroll:true});
-      say('Aventura concluída.');
+      refreshObjective();
     }
-    return;
+  } else {
+    pressed.clear();
+    ui.action.disabled=true;
+    transition=motion.matches?.15:1.05;
+    ui.objective.textContent=step.result;
   }
-  say(level===2?'Cristal quebrado.':'Fagulha recolhida.');
 }
 
 function interact() {
-  if (!running || attack>0 || jumping>0) return;
-  const nearby=targetInReach();
-  if (level===0 && targets[0].done && !usedBranch) {
-    if (!nearby) return say('Aproxime Lucas do galho marcado pelo círculo.');
-    jumping=.9;
-    ui.action.disabled=true;
-    say('Lucas sobe no galho e escapa da investida.');
-    return;
+  if (!playing || transition || moveAction) return;
+  if (!inReach()) return say('Aproxime Lucas do círculo luminoso.');
+  const {mode,tutorial}=currentStep();
+  if (tutorial && !seen.has(tutorial)) return openLesson(tutorial);
+  if (!mode) return completeStep();
+  if (['dodge','jump','mark'].includes(mode) && !reaction) return say('Aguarde o sinal para agir.');
+  const {x,z}=target();
+  yaw=Math.atan2(x-pivot.position.x,z-pivot.position.z);
+  const action=mode==='mark'?(marked?'blink':'throw'):mode;
+  const duration={dodge:.48,jump:.82,throw:.55,blink:.46,attack:.9}[action];
+  moveAction={mode:action,duration,left:duration,applied:false,x:pivot.position.x,z:pivot.position.z};
+  ui.action.disabled=true;
+}
+
+function updateAction(dt) {
+  const action=moveAction;
+  action.left-=dt;
+  const done=1-Math.max(0,action.left)/action.duration;
+  if (action.mode==='jump' && !motion.matches) pivot.position.y=1.15*Math.sin(Math.PI*done);
+  if (action.mode==='dodge') pivot.position.x=action.x+1.35*done;
+  if (action.mode==='throw') {
+    dagger.visible=true;
+    const mark=target();
+    dagger.position.set(T.MathUtils.lerp(action.x,mark.x,done),1.35+Math.sin(done*Math.PI)*.85,T.MathUtils.lerp(action.z,mark.z,done));
+    dagger.rotation.x=done*Math.PI*3;
   }
-  if (level===2 || (level===0 && targets[0].done)) {
-    attack=1.08;
-    ui.action.disabled=true;
-    hit=nearby || null;
-    if (nearby) yaw=Math.atan2(nearby.x-pivot.position.x,nearby.z-pivot.position.z);
-  } else if (nearby) {
-    collect(nearby);
+  if (!action.applied && done>=.7 && !['throw','blink'].includes(action.mode)) {
+    action.applied=true;
+    clearCue();
+    completeStep();
+  }
+  if (action.left>0) return;
+  pivot.position.y=0;
+  moveAction=null;
+  if (action.mode==='throw') {
+    marked=true;
+    lucas.showEquipment('none');
+    startReaction(3);
+    say('Marca acesa. Volte para a adaga em até 3 segundos.');
+  }
+  if (action.mode==='blink') {
+    const mark=target();
+    pivot.position.set(mark.x-.85,0,mark.z+.6);
+    marked=false;
+    dagger.visible=false;
+    clearCue();
+    lucas.showEquipment(equipment);
+    completeStep();
+  }
+  if (!transition) refreshObjective();
+}
+
+function paint(dt) {
+  const side = !['forja','mina'].includes(zone().id);
+  const narrow=camera.aspect<1;
+  const focused=Boolean(reaction || moveAction);
+  const focusZ=focused && target()?(pivot.position.z+target().z)/2:pivot.position.z-(narrow?.15:1.8);
+  look.set(pivot.position.x*.6,narrow?2.35:2.25,focusZ);
+  if (dt) cameraAim.lerp(look,Math.min(1,dt*8));
+  else cameraAim.copy(look);
+  if (side) {
+    camera.position.set(cameraAim.x+(narrow?13.6:13.8),cameraAim.y+(narrow?1.8:2.2),cameraAim.z+1.8);
   } else {
-    say('Aproxime Lucas do círculo luminoso.');
+    camera.position.set(cameraAim.x+5.8,cameraAim.y+4.1,cameraAim.z+(narrow?13.1:10.4));
   }
-}
-
-function targetInReach() {
-  return targets.find(target=>!target.done && !target.locked && Math.hypot(target.x-pivot.position.x,target.z-pivot.position.z)<2.65);
-}
-
-function draw(dt) {
-  const directions=new Set(pressed.values());
-  const horizontal=Number(directions.has('right'))-Number(directions.has('left'));
-  const vertical=Number(directions.has('down'))-Number(directions.has('up'));
-  const dx=level===0?vertical:horizontal;
-  const dz=level===0?-horizontal:vertical;
-  const moving=Boolean(dx||dz) && attack<=0 && jumping<=0;
-  if (moving) {
-    const speed=5.9*dt/Math.hypot(dx,dz);
-    pivot.position.x=T.MathUtils.clamp(pivot.position.x+dx*speed,-4.4,4.4);
-    pivot.position.z=T.MathUtils.clamp(pivot.position.z+dz*speed,-20.4,5.8);
-    yaw=Math.atan2(dx,dz);
-  }
-  const turn=Math.atan2(Math.sin(yaw-pivot.rotation.y),Math.cos(yaw-pivot.rotation.y));
-  pivot.rotation.y+=turn*(dt?Math.min(1,dt*16):0);
-  lucas.update(dt,jumping>0?'pular':attack>0?'golpe':moving?'andando':'parado');
-  if (jumping>0) {
-    jumping-=dt;
-    if (!reducedMotion.matches) pivot.position.y=1.5*Math.sin(Math.PI*Math.max(0,jumping)/.9);
-    if (jumping<=0) {
-      pivot.position.y=0;
-      usedBranch=true;
-      ui.action.disabled=false;
-      showProgress();
-      say('Lucas volta à trilha com espaço para contra-atacar.');
+  if (zone().id==='floresta') {
+    const wolf=world.markers.find(marker=>marker.kind==='wolf');
+    const threat=['dodge','jump','mark'].includes(currentStep()?.mode);
+    if (wolf && !wolf.done && threat) {
+      const distance=currentStep().mode==='mark'?0:2.8;
+      wolf.shape.visible=true;
+      wolf.shape.position.z=target().z-distance;
+    }
+    const crossing=moveAction?.mode==='dodge';
+    magma.visible=Boolean(crossing || currentStep()?.mode==='dodge' && reaction>0);
+    if (magma.visible) {
+      const progress=crossing?1-Math.max(0,moveAction.left)/moveAction.duration:1-reaction/4;
+      const z=crossing?moveAction.z:target().z;
+      magma.position.set(0,1.7,z-3+progress*4);
     }
   }
-  if (attack>0) {
-    attack-=dt;
-    if (attack<=0) ui.action.disabled=false;
-    if (hit && attack<.44) {
-      const target=hit;
-      hit=null;
-      collect(target);
-      if (!running) return;
-    }
-  }
-  elapsed+=dt;
-  const nearby=targetInReach();
-  const actionLabel=level===2?'Golpear':level===0 && targets[0].done
-    ? usedBranch?'Golpear':'Subir no galho'
-    : nearby?(level===0?'Abrir baú':'Tocar o sino'):'Interagir';
-  if (ui.action.textContent!==actionLabel) ui.action.textContent=actionLabel;
-  ui.action.classList.toggle('in-reach',Boolean(nearby));
-  if (level!==0 && !reducedMotion.matches) for (const {shape,done} of targets) {
-    if (done) continue;
-    shape.rotation.y=elapsed*1.3;
-    shape.position.y=1.3+Math.sin(elapsed*3)*.2;
-  }
-  look.set(pivot.position.x*.64,level===0?2.45:2.15,pivot.position.z-2.3);
-  cameraAim.lerp(look,dt?Math.min(1,dt*8):1);
-  if (level===0) camera.position.set(cameraAim.x+13.2,cameraAim.y+2.1,cameraAim.z+1.7);
-  else camera.position.set(cameraAim.x+1.1,cameraAim.y+8.4,cameraAim.z+12.7);
   camera.lookAt(cameraAim);
+  world.update?.(elapsed);
   renderer.render(scene,camera);
 }
 
 function frame(stamp) {
   request=0;
-  if (!running || !visible || document.hidden) return;
-  const dt=lastTime?Math.min(.09,(stamp-lastTime)/1000):0;
+  if (!playing || !visible || document.hidden) return;
+  const wall=lastTime?Math.min(1,(stamp-lastTime)/1000):0;
+  const dt=Math.min(.09,wall);
   lastTime=stamp;
-  draw(dt);
-  if (running) request=requestAnimationFrame(frame);
+  elapsed+=dt;
+  const directions=new Set(pressed.values());
+  const horizontal=Number(directions.has('right'))-Number(directions.has('left'));
+  const vertical=Number(directions.has('down'))-Number(directions.has('up'));
+  const moving=(horizontal || vertical) && !transition && !moveAction && !reaction;
+  if (moving) {
+    const speed=(zone().id==='perseguicao'?8.4:6.4)*dt/Math.hypot(horizontal,vertical);
+    pivot.position.x=T.MathUtils.clamp(pivot.position.x+vertical*speed,-3.4,3.4);
+    pivot.position.z=T.MathUtils.clamp(pivot.position.z-horizontal*speed,-21,5.3);
+    yaw=Math.atan2(vertical,-horizontal);
+  }
+  const turn=Math.atan2(Math.sin(yaw-pivot.rotation.y),Math.cos(yaw-pivot.rotation.y));
+  pivot.rotation.y+=turn*Math.min(1,dt*16);
+  const pose=actionPoses[moveAction?.mode];
+  lucas.update(dt,pose || (moving?zone().id==='perseguicao'?'correndo':'andando':'parado'));
+  if (transition>0) {
+    transition=Math.max(0,transition-wall);
+    // Let the action complete before showing the next scene or XP panel.
+    if (!transition && moveAction) transition=.001;
+    if (!transition) {
+      if (sceneIndex+1===chapter().scenes.length) {
+        finishChapter();
+        return;
+      }
+      cueNextScene();
+      return;
+    }
+  }
+  if (moveAction) updateAction(wall);
+  else if (!transition && inReach()) {
+    const {tutorial,mode}=currentStep();
+    if (tutorial && !seen.has(tutorial)) {
+      openLesson(tutorial);
+      return;
+    }
+    if (reactionCooldown>0) reactionCooldown=Math.max(0,reactionCooldown-wall);
+    else if (reaction>0) {
+      reaction-=wall;
+      if (reaction<=0) takeHit();
+      else ui.countdown.textContent='Aja em '+Math.ceil(reaction)+' s';
+    } else if (['dodge','jump','mark'].includes(mode)) startReaction(4);
+  }
+  ui.action.classList.toggle('in-reach',!transition && !moveAction && inReach() && lessonReady());
+  paint(dt);
+  if (playing) request=requestAnimationFrame(frame);
 }
 
-function resumeFrames() {
-  if (!running || !visible || document.hidden || request) return;
+function resume() {
+  if (!playing || !visible || document.hidden || request) return;
   lastTime=0;
   request=requestAnimationFrame(frame);
 }
@@ -371,55 +407,106 @@ function resumeFrames() {
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
   if (!visible) pressed.clear();
-  resumeFrames();
+  resume();
 }).observe(ui.stage);
 document.addEventListener('visibilitychange',()=>{
   pressed.clear();
-  resumeFrames();
+  resume();
 });
+
+function begin(index) {
+  chapterIndex=index;
+  ui.canvas.hidden=false;
+  ui.start.hidden=true;
+  ui.summary.hidden=true;
+  ui.controls.hidden=false;
+  ui.hud.hidden=false;
+  playing=true;
+  sizeRenderer();
+  lastTime=0;
+  loadScene(0);
+  ui.canvas.focus({preventScroll:true});
+  resume();
+}
 
 function start() {
   if (!renderer) {
     try {
       renderer=new T.WebGLRenderer({canvas:ui.canvas,antialias:true});
     } catch {
-      say('O navegador não conseguiu abrir o jogo 3D. Você ainda pode explorar as cenas no Guia.');
+      say('Este navegador não abriu o jogo 3D. Você pode acompanhar a história no Guia.');
       return;
     }
     scene=new T.Scene();
     camera=new T.PerspectiveCamera(45,1,.12,105);
-    scene.add(new T.HemisphereLight(0xffe1bc,0x8a88aa,1.9));
-    const light=new T.DirectionalLight(0xffdca7,2.2);
-    light.position.set(1,14,4);
-    scene.add(light);
+    scene.add(new T.HemisphereLight(0xffe1bc,0x8a88aa,1.65));
+    const sun=new T.DirectionalLight(0xffdca7,1.95);
+    sun.position.set(3,14,7);
+    scene.add(sun);
     pivot=new T.Group();
     pivot.scale.setScalar(.63);
     scene.add(pivot);
-    const shadow=new T.Mesh(new T.CircleGeometry(.66,24),new T.MeshBasicMaterial({color:0x1a1120,transparent:true,opacity:.36}));
+    const shadow=new T.Mesh(new T.CircleGeometry(.65,24),new T.MeshBasicMaterial({color:0x1a1120,transparent:true,opacity:.35}));
     shadow.rotation.x=-Math.PI/2;
     shadow.position.y=.026;
     pivot.add(shadow);
     lucas=createLucas(T,pivot);
+    dagger=new T.Group();
+    const blade=new T.Mesh(new T.ConeGeometry(.13,.72,4),new T.MeshBasicMaterial({color:0xffb356}));
+    const guard=new T.Mesh(new T.BoxGeometry(.34,.08,.12),new T.MeshBasicMaterial({color:0xa35d35}));
+    guard.position.y=-.32;
+    dagger.add(blade,guard,new T.PointLight(0xff7a28,8,4));
+    magma=new T.Mesh(new T.SphereGeometry(.26,10,8),new T.MeshBasicMaterial({color:0xff9b3c}));
+    magma.scale.z=1.8;
+    scene.add(dagger,magma);
     new ResizeObserver(sizeRenderer).observe(ui.stage);
   }
-  ui.canvas.hidden=false;
-  ui.start.hidden=true;
-  ui.finish.hidden=true;
-  ui.controls.hidden=false;
-  ui.hud.hidden=false;
-  running=true;
-  sizeRenderer();
-  loadLevel(0);
-  ui.canvas.focus({preventScroll:true});
+  played=0;
+  health=100;
+  fangs=0;
+  feathers=0;
+  seen.clear();
+  equipment='none';
+  begin(0);
   say('Siga os círculos luminosos.');
-  resumeFrames();
 }
 
 ui.play.addEventListener('click',start);
-ui.replay.addEventListener('click',start);
-ui.action.addEventListener('click',interact);
+ui.next.addEventListener('click',()=>begin(chapterIndex+1));
+ui['summary-replay'].addEventListener('click',start);
+ui.action.addEventListener('click',()=>{
+  interact();
+  if (playing) ui.canvas.focus({preventScroll:true});
+});
+ui['transition-next'].addEventListener('click',()=>{
+  ui.transition.hidden=true;
+  loadScene(nextScene);
+  returnToPlay();
+});
+ui.retry.addEventListener('click',()=>{
+  ui.defeat.hidden=true;
+  const saved=checkpoint;
+  played=saved.played;
+  equipment=saved.equipment;
+  fangs=saved.fangs;
+  feathers=saved.feathers;
+  health=100;
+  loadScene(saved.sceneIndex,saved);
+  returnToPlay();
+  say('Checkpoint retomado.');
+});
+ui['bag-open'].addEventListener('click',openBag);
+ui['bag-close'].addEventListener('click',()=>{
+  ui.bag.hidden=true;
+  returnToPlay();
+});
+ui['lesson-done'].addEventListener('click',()=>{
+  ui['lesson-video'].pause();
+  ui.lesson.hidden=true;
+  returnToPlay();
+});
 ui.stage.addEventListener('keydown',event=>{
-  if (!running || event.target!==ui.canvas) return;
+  if (!playing || event.target!==ui.canvas) return;
   if (keys[event.code]) {
     event.preventDefault();
     pressed.set(event.code,keys[event.code]);
@@ -428,6 +515,7 @@ ui.stage.addEventListener('keydown',event=>{
     event.preventDefault();
     if (!event.repeat) interact();
   }
+  if (event.code==='KeyI' && !event.repeat) openBag();
 });
 window.addEventListener('keyup',event=>pressed.delete(event.code));
 window.addEventListener('blur',()=>pressed.clear());

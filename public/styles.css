@@ -356,33 +356,96 @@ body {transition: background-color .6s}
 .gate-link {background: none; border: 0; color: #d9c3a8; text-decoration: underline; text-underline-offset: 4px; padding: .3rem}
 .adventure {padding-top: clamp(3.2rem,7.5vw,6.5rem); scroll-margin-top: 4.4rem}
 .adventure-shell {margin-top: 1.4rem; border: 1px solid var(--line); border-radius: .8rem; overflow: hidden; background: var(--panel)}
-.adventure-stage {position: relative; isolation: isolate; height: clamp(480px,55vw,680px); background: linear-gradient(#120c1120,#120c11be),url("assets/floresta.webp") center 45% / cover}
-.adventure-stage canvas {position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none}
+.adventure-stage {position: relative; isolation: isolate; height: clamp(480px,55vw,680px); background: linear-gradient(#120c1145,#120c11cf),url("assets/floresta.webp") center 46% / cover}
+.adventure-stage canvas {position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; transition: filter .26s ease}
 .adventure-stage canvas:focus-visible {outline: 2px solid var(--amber); outline-offset: -3px}
-.adventure-start {position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; background: #140e1875}
-.adventure-start>div {padding: 1.5rem; border: 1px solid var(--line); border-radius: .75rem; background: #22141e}
+.adventure-stage[data-cue="next"] canvas {filter: grayscale(1) brightness(.76)}
+.adventure-stage[data-cue="danger"] canvas {filter: grayscale(.7) contrast(1.05) brightness(.86)}
+.adventure-stage[data-cue="defeat"] canvas {filter: grayscale(1) brightness(.56)}
+.adventure-start {position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; background: radial-gradient(ellipse at center, #140e1833, #140e18b5)}
+.adventure-start>div {padding: clamp(1.15rem,4vw,2rem); border: 1px solid #e7b47a65; border-radius: 1rem; background: #22141ef2; box-shadow: 0 1rem 3rem #09060a70}
+.adventure-start h3 {font-size: clamp(1.7rem, 4vw, 2.65rem); margin: 0 0 1.15rem}
 .adventure-hud {position: absolute; inset: 0 0 auto; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .6rem; pointer-events: none; padding: 1rem}
 .adventure-hud>*,.adventure-controls button {padding: .6rem .8rem; border-radius: .6rem; border: 1px solid #e7b47a65; background: #221423ed; color: var(--text)}
+.adventure-hud>div {min-width: 0}
+.adventure-hud h3 {font-size: clamp(1.12rem,3vw,1.6rem)}
 .adventure-hud h3,.adventure-hud p {margin: 0}
 .adventure-hud .chapter {margin-bottom: .25rem}
+.adventure-quest {max-width: min(26rem, 62%); overflow-wrap: anywhere}
+.adventure-quest .chapter {letter-spacing: .11em}
+.adventure-quest .chapter:empty {display: none}
+.adventure-hud .adventure-countdown {margin-top: .3rem; color: #ffd3bc; font-size: .91rem; font-weight: 800; font-variant-numeric: tabular-nums}
+.adventure-vitals {display: grid; min-width: 8rem; gap: .35rem; font-size: .8rem; font-weight: 750; font-variant-numeric: tabular-nums}
+.adventure-vitals progress {width: 100%; height: .58rem; accent-color: var(--amber)}
+.adventure-stage[data-cue="danger"] .adventure-vitals {border-color: #ff947b; color: #ffd3bc}
+.adventure-stage[data-cue="danger"] .adventure-vitals progress {accent-color: #f47465}
 .adventure-controls {position: absolute; inset: auto .8rem .8rem; display: flex; align-items: end; justify-content: space-between; gap: .55rem; pointer-events: none}
+.adventure-control-actions {display: flex; align-items: end; justify-content: end; gap: .45rem; min-width: 0}
 .adventure-controls button {pointer-events: auto; touch-action: none; min-width: 44px; min-height: 44px; font-weight: 750}
 .adventure-controls button:active {background: #65412e}
-.adventure-controls .primary {background: var(--amber); color: #21120e; border-color: #ffe4b9}
+.adventure-controls .primary {max-width: 16ch; background: var(--amber); color: #21120e; border-color: #ffe4b9; overflow-wrap: anywhere; line-height: 1.2}
 .adventure-controls .in-reach {box-shadow: 0 0 0 3px #f2ad5c66}
 .adventure-pad {display: grid; grid-template-columns: repeat(3, minmax(44px,1fr)); gap: .3rem}
 .adventure-pad [data-move=up] {grid-column: 2}
 .adventure-pad [data-move=left] {grid-column: 1}
+.adventure-summary {position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; padding: clamp(.6rem,2.6vw,1.4rem); background: #130d14c2}
+#adventure-summary {background: linear-gradient(90deg,#150d18f2,#150e1db2),var(--summary-art, none) center 48% / cover}
+.adventure-summary-box {width: min(100%, 31rem); max-height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-color: #997254 #25181f; padding: clamp(.9rem,3.4vw,1.8rem); border-radius: 1rem; border: 1px solid #ce99636e; background: linear-gradient(145deg,#33201f,#241623 80%); box-shadow: 0 1.2rem 3rem #0b070a97, inset 0 1px #ffe1bd24}
+.adventure-scene-cue {background: #0e0e13a1}
+.adventure-scene-cue .adventure-summary-box {text-align: center}
+.adventure-scene-cue h3,.adventure-defeat h3 {font-size: clamp(1.55rem,4vw,2.35rem)}
+.adventure-scene-cue .primary {box-shadow: 0 0 0 .25rem #ffc58042, 0 .25rem 1.1rem #e7954c61; animation: adventure-cue-glow 1.65s ease-in-out 3}
+.adventure-stage[data-cue="danger"] #adventure-action.in-reach {animation: adventure-cue-glow 1.3s ease-in-out 3}
+@keyframes adventure-cue-glow {
+  50% {box-shadow: 0 0 0 .42rem #ffc58079, 0 .25rem 1.8rem #e7954c9a}
+}
+.adventure-defeat .adventure-summary-box {border-color: #ef927773; background: linear-gradient(145deg,#45221f,#241623 80%)}
+.adventure-lesson .adventure-summary-box {width: min(100%, 39rem); display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); align-items: center; gap: 1.1rem}
+.adventure-lesson video {display: block; width: 100%; max-height: 20rem; aspect-ratio: 9 / 16; object-fit: contain; border: 1px solid var(--line); border-radius: .65rem; background: #140d14}
+.adventure-lesson h3,.adventure-bag-box h3 {margin-top: 0; font-size: clamp(1.45rem,4vw,2.25rem)}
+.adventure-bag-slots {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .42rem; margin: .85rem 0 1rem; list-style: none; padding: 0}
+.adventure-bag-slots li {display: grid; place-items: center; min-height: 3.2rem; padding: .35rem; border: 1px solid #e7b47a65; border-radius: .45rem; background: #190f1a; text-align: center; font-size: .78rem; line-height: 1.25; overflow-wrap: anywhere}
+.adventure-bag-slots li:empty {border-style: dashed}
+.adventure-summary-heading .chapter {margin: 0 0 .35rem}
+.adventure-summary-heading h3 {margin: 0 0 .55rem; font-size: clamp(1.55rem, 4vw, 2.5rem)}
+.adventure-summary-heading>p:last-child {margin: 0; color: var(--muted); line-height: 1.45}
+.adventure-summary-stats {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin: .9rem 0}
+.adventure-summary-stats>div {min-width: 0; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: .55rem; background: #190f1a}
+.adventure-summary-stats dt {color: var(--amber); font-weight: 750; font-size: .78rem}
+.adventure-summary-stats dd {margin: .1rem 0 0; color: var(--text); overflow-wrap: break-word; font-weight: 750; line-height: 1.32}
+.adventure-summary-score {grid-column: 1 / -1; display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem}
+.adventure-summary-inventory h4 {margin: 0 0 .4rem; font-size: .92rem}
+.adventure-summary-inventory ul {display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; margin: 0}
+.adventure-summary-inventory li {max-width: 100%; padding: .3rem .55rem; border: 1px solid var(--line); border-radius: .5rem; background: #342026; font-size: .83rem; overflow-wrap: anywhere}
+.adventure-summary-actions {display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem}
 .adventure-footer {display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; padding: .75rem 1rem; color: var(--muted); font-size: .9rem}
 .adventure-footer p {margin: 0}
 #adventure-status {color: var(--amber)}
 @supports (backdrop-filter: blur(10px)) {
   .adventure-hud>* {background: #221423d9; backdrop-filter: blur(10px)}
 }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .adventure-hud>*,.adventure-start>div {background: #221423; backdrop-filter: none}
+  .adventure-summary {background: #130d14}
+}
+@media (prefers-reduced-motion: reduce) {
+  .adventure-stage canvas {transition: none}
+  .adventure-scene-cue .primary {animation: none}
+  .adventure-stage[data-cue="danger"] #adventure-action.in-reach {animation: none}
+}
 @media (max-width: 580px) {
-  .adventure-stage {height: clamp(500px,75svh,620px)}
-  .adventure-hud {padding: .65rem}
+  .adventure {width: min(1160px, calc(100% - 1.5rem))}
+  .adventure-stage {height: clamp(440px,75svh,620px)}
+  .adventure-hud {display: grid; grid-template-columns: minmax(0,1fr) minmax(0,auto); gap: .4rem; padding: .55rem; align-items: start}
+  .adventure-hud>* {padding: .4rem .6rem}
   .adventure-hud p {font-size: .8rem}
+  .adventure-quest {grid-row: 2; grid-column: 1 / -1; max-width: 100%; justify-self: start}
+  .adventure-vitals {grid-row: 1; grid-column: 2; min-width: 6.7rem; justify-self: end}
+  .adventure-controls button:not(.primary) {padding-inline: .45rem}
+  .adventure-control-actions {flex-direction: column; gap: .35rem}
+  .adventure-lesson .adventure-summary-box {grid-template-columns: 1fr; gap: .75rem}
+  .adventure-lesson video {width: auto; max-width: 100%; height: min(15rem, 35svh); margin-inline: auto}
+  .adventure-summary-actions button {flex: 1 1 auto}
   .site-header nav a {padding-inline: .43rem}
   .site-header nav button {padding-inline: .55rem}
 }
