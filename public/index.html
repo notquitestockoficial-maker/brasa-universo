@@ -10,6 +10,7 @@
   <script defer src="app.js"></script>
   <script defer src="profile.js"></script>
   <script defer src="recompensas.js"></script>
+  <script defer src="codice-brasa.js"></script>
   <script defer src="latest.js"></script>
   <script type="module" src="assets/aventura.js"></script>
   <script type="module" src="assets/avatar3d.js"></script>
@@ -57,12 +58,23 @@
           <button type="button" aria-pressed="false" data-area="floresta">Floresta</button>
           <button type="button" aria-pressed="false" data-area="vila">Vila</button>
           <button type="button" aria-pressed="false" data-area="missoes">Missões</button>
+          <button type="button" id="codice-open" aria-pressed="false" aria-controls="codice-brasa">Códice RPG</button>
         </div>
         <div class="guide-progress">
           <span id="guide-count">0 de 12 marcos</span>
           <progress id="guide-meter" aria-label="Progresso do guia" value="0" max="12"></progress>
         </div>
       </div>
+      <section class="codice-brasa" id="codice-brasa" aria-labelledby="codice-title" hidden>
+        <h3 id="codice-title">Códice de Brasa</h3>
+        <p>Fichas dos episódios 1 a 4. Consulte os personagens, suas técnicas e o que Lucas descobre pelo caminho.</p>
+        <div class="codice-toolbar">
+          <div id="codice-categories" role="group" aria-label="Categorias do códice"></div>
+          <label>Buscar no códice <input id="codice-search" type="search" placeholder="Ex. Corvo ou Brasa Viva"></label>
+        </div>
+        <p id="codice-count" role="status"></p>
+        <div id="codice-grid" class="codice-grid"></div>
+      </section>
       <div class="city" data-scene="vida-real" data-media="escola">
         <div class="stage-art" aria-hidden="true">
           <img class="place-image" id="place-image" src="assets/guia/escola.webp" width="850" height="1512" alt="" loading="lazy">
