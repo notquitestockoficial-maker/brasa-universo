@@ -535,3 +535,9 @@ body {transition: background-color .6s}
 .adventure-expanded-page {overflow:hidden}
 #adventure-stage:fullscreen .adventure-controls,#adventure-stage.adventure-expanded .adventure-controls {bottom:max(.8rem,env(safe-area-inset-bottom))}
 #adventure-stage:fullscreen #adventure-inv-toggle,#adventure-stage.adventure-expanded #adventure-inv-toggle,#adventure-stage:fullscreen #adventure-pause,#adventure-stage.adventure-expanded #adventure-pause {top:max(.8rem,env(safe-area-inset-top))}
+.pix-label {display:block;font-weight:700;margin-bottom:.4rem}
+.pix-key-row {display:flex;align-items:stretch;gap:.55rem;flex-wrap:wrap}
+.pix-key-row input {flex:1 1 15rem;min-width:0;width:100%;padding:.55rem .65rem;border:1px solid var(--line);border-radius:.5rem;background:#190f18;color:var(--text);font:inherit}
+.pix-key-row button {min-height:44px}
+#support-pix-status {color:var(--amber)}
+#support-pix-status:empty {margin:0}

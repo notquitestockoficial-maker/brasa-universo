@@ -82,6 +82,17 @@
     catch(error) {element('member-status').textContent=error.message;}
     finally {optin.disabled=false;}
   });
+  const pixKey = element('support-pix-key');
+  element('support-pix-copy').addEventListener('click',async ()=>{
+    try {
+      await navigator.clipboard.writeText(pixKey.value);
+      element('support-pix-status').textContent='Chave Pix copiada.';
+    } catch {
+      pixKey.focus();
+      pixKey.select();
+      element('support-pix-status').textContent='Chave selecionada. Use a opção de copiar do seu dispositivo.';
+    }
+  });
   render();
   updateMembers().catch(()=>{});
 })();
