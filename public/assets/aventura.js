@@ -418,6 +418,7 @@ const PHASES = [
           onMid(ctx) {
             const landing = world.thrownDagger.position;
             ctx.nudgeLucas(landing.x, FOREST_BRANCH.y - .1, landing.z, Math.PI * .62);
+            updateCamera(0);
             ctx.hideEmbeddedDagger();
             ctx.setEquipment('rusty');
             ctx.spawnBurst(ctx.lucasPos(), 0xff9a44);
