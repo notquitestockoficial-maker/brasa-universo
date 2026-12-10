@@ -478,6 +478,22 @@ body {transition: background-color .6s}
   .site-header nav a {padding-inline: .43rem}
   .site-header nav button {padding-inline: .55rem}
 }
-@media (prefers-reduced-motion: reduce) {
-  .is-blinking,.adv-pos-pill.token-enemy.danger,.adventure-stage.is-hit {animation: none !important}
-}
+
+.intro-gate {background: linear-gradient(0deg,#140b12f5,#140b1280 55%,#140b1270),url("assets/anuncio-cafeteria.webp") center 43% / cover}
+.gate-enter {font: 750 1.18rem var(--display)}
+.journal-episodes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.85rem 0}
+.journal-episodes a {display:grid;overflow:hidden;border:1px solid var(--line);border-radius:.55rem;text-decoration:none;background:#21151c}
+.journal-episodes img {width:100%;height:5.5rem;object-fit:cover;object-position:center 38%}
+.journal-episodes span {padding:.45rem;line-height:1.3;font-size:.82rem}
+.journal-episodes .journal-new {border-color:var(--amber);box-shadow:0 0 .9rem #e6855370}
+.class-chest {margin:1rem 0;padding:.8rem;border:1px solid var(--line);border-radius:.6rem}
+.class-chest select {max-width:100%;padding:.45rem}
+.member-panel {margin-top:1rem}
+.profile-dialog {overflow-x:hidden}
+.profile-dialog fieldset,.profile-dialog .account-row > * {min-width:0}
+.profile-dialog input,.profile-dialog select {max-width:100%}
+.profile-dialog .account-terms,.class-chest .account-terms {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.6rem;overflow-wrap:anywhere}
+.profile-dialog .account-terms input,.class-chest .account-terms input {width:auto;margin:.3rem 0 0;padding:0}
+.profile-dialog[data-frame="chama"] .avatar-stage {border-color:#ffaa58;box-shadow:0 0 20px #ff6c4455}
+.profile-dialog[data-frame="runa"] .avatar-stage {border-color:#c9a1ff;box-shadow:0 0 20px #a96cff55}
+@media(max-width:480px){.profile-dialog .account-row {grid-template-columns:1fr}}

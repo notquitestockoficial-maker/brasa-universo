@@ -295,6 +295,7 @@
   }
 
   function renderGuide() {
+    window.dispatchEvent(new CustomEvent('brasa-guide-progress',{detail:progress}));
     const step=milestones[progress];
     const journalOpen=area==='missoes';
     const active=step?.area===area;

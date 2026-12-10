@@ -2,7 +2,10 @@ const COOKIE = '__Host-brasa';
 const SESSION_AGE = 30 * 86400;
 const TOKEN = /^[a-f0-9]{48}$/;
 const AVATARS = ['lucas', 'viajante', 'ferreiro'];
-const FRAMES = ['brasa', 'cristal', 'epica'];
+const AVATAR_PATTERN = /^m[0-4][0-4][0-2][0-4][0-2]$/;
+const MEMBER_FRAMES = ['chama', 'runa'];
+const FRAMES = ['brasa', 'cristal', 'epica', ...MEMBER_FRAMES];
+const GUIDE_MILESTONES = 12;
 
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 const token = () => hex(crypto.getRandomValues(new Uint8Array(24)));
@@ -20,7 +23,7 @@ function validCpf(v) {
   return true;
 }
 const LEGACY_CLASS = {lucas:'0',viajante:'3',ferreiro:'1'};
-const classOf = av => LEGACY_CLASS[av] ?? (/^m\d{5}$/.test(av||'') ? av[4] : null);
+const classOf = avatar => LEGACY_CLASS[avatar] ?? (AVATAR_PATTERN.test(avatar) ? avatar[4] : null);
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 let tableReady = false;
 async function cpfKey(env, db) {
@@ -82,7 +85,7 @@ function profileData(data) {
   if (typeof data.name!=='string') return null;
   const name=data.name.trim().normalize('NFC');
   if (name.length<2 || name.length>28 || !/^[\p{L}\p{N} ._-]+$/u.test(name) ||
-      !(AVATARS.includes(data.avatar) || /^m[0-4][0-4][0-2][0-4][0-2]$/.test(data.avatar)) || !FRAMES.includes(data.frame)) return null;
+      !(AVATARS.includes(data.avatar) || AVATAR_PATTERN.test(data.avatar)) || !FRAMES.includes(data.frame)) return null;
   return {name,avatar:data.avatar,frame:data.frame};
 }
 
@@ -97,8 +100,33 @@ export async function profileApi(request, db, env = {}) {
   const cleaned=({name,avatar,frame})=>({name,avatar,frame});
 
   const accountOf=async id=>id?await db.prepare('SELECT email,cpf_tail,full_name FROM accounts WHERE profile_id=?').bind(id).first():null;
-  const withAccount=async p=>{const acc=await accountOf(p.id);return {...cleaned(p),account:acc?{email:acc.email,cpf:'***.***.***-'+acc.cpf_tail,nome:acc.full_name}:null};};
+  const rewardsOf = id => db.prepare(
+    'SELECT completed,class_spent,supporter,listed FROM brasa_rewards WHERE profile_id=?'
+  ).bind(id).first();
+  const withAccount = async p => {
+    const account = await accountOf(p.id);
+    if (!account) return {...cleaned(p),account:null};
+    const rewards = await rewardsOf(p.id);
+    return {
+      ...cleaned(p),
+      account:{email:account.email,cpf:'***.***.***-'+account.cpf_tail,nome:account.full_name},
+      rewards:{
+        completed:rewards?.completed === 1,
+        classSpent:rewards?.class_spent === 1,
+        supporter:rewards?.supporter === 1,
+        listed:rewards?.listed === 1
+      }
+    };
+  };
   if (request.method==='GET') {
+    if (new URL(request.url).searchParams.get('membros') === '1') {
+      const {results} = await db.prepare(
+        'SELECT p.name FROM brasa_rewards r JOIN accounts a ON a.profile_id=r.profile_id ' +
+        'JOIN profiles p ON p.id=r.profile_id WHERE r.supporter=1 AND r.listed=1 ' +
+        'ORDER BY r.confirmed_at DESC,p.id LIMIT 100'
+      ).all();
+      return result({membros:results});
+    }
     const profile=await current();
     return result({profile:profile?await withAccount(profile):null});
   }
@@ -150,6 +178,7 @@ export async function profileApi(request, db, env = {}) {
     if (typeof who==='string') return result({error:who},400);
     const edits=profileData(data);
     if (!edits) return result({error:'Dê um nome de 2 a 28 letras ao seu personagem.'},400);
+    if (MEMBER_FRAMES.includes(edits.frame)) return result({error:'Visual exclusivo de membros.'},403);
     const hash=await cpfHash(who.cpf,env);
     const taken=await db.prepare('SELECT email=? e, cpf_hash=? c FROM accounts WHERE email=? OR cpf_hash=?').bind(who.email,hash,who.email,hash).first();
     if (taken) return result({error:taken.c?'Este CPF já tem cadastro. Entre com ele.':'Este e-mail já tem cadastro. Entre com ele.'},409);
@@ -186,6 +215,41 @@ export async function profileApi(request, db, env = {}) {
     ]);
     return result({ok:true});
   }
+  if (['resgatar-guia','trocar-classe','membro-visivel'].includes(data.action)) {
+    const me = await current();
+    if (!me || !(await accountOf(me.id))) return result({error:'Entre em uma conta cadastrada para continuar.'},401);
+
+    if (data.action === 'resgatar-guia') {
+      if (!Number.isSafeInteger(data.progress) || data.progress < GUIDE_MILESTONES) {
+        return result({error:'Conclua os 12 marcos do guia para abrir o baú.'},422);
+      }
+      await db.prepare(
+        'INSERT INTO brasa_rewards (profile_id,completed) VALUES (?,1) ' +
+        'ON CONFLICT(profile_id) DO UPDATE SET completed=1'
+      ).bind(me.id).run();
+    } else if (data.action === 'trocar-classe') {
+      if (typeof data.classe !== 'string' || !/^[0-4]$/.test(data.classe) || classOf(me.avatar) === data.classe) {
+        return result({error:'Escolha uma classe diferente da atual.'},422);
+      }
+      const avatar = AVATAR_PATTERN.test(me.avatar) ? me.avatar : 'm00000';
+      const replacement = avatar.slice(0,4) + data.classe + avatar.slice(5);
+      const changed = await db.prepare(
+        'UPDATE brasa_rewards SET class_spent=1,replacement_avatar=? ' +
+        'WHERE profile_id=? AND class_spent=0 AND (completed=1 OR supporter=1) ' +
+        'AND EXISTS (SELECT 1 FROM profiles WHERE id=brasa_rewards.profile_id AND avatar=?)'
+      ).bind(replacement,me.id,me.avatar).run();
+      if (changed.meta.changes !== 1) {
+        return result({error:'A troca já foi usada ou ainda está bloqueada. Atualize seu perfil para conferir.'},409);
+      }
+    } else {
+      if (typeof data.visivel !== 'boolean') return result({error:'Escolha se deseja publicar seu apelido.'},422);
+      const changed = await db.prepare(
+        'UPDATE brasa_rewards SET listed=? WHERE profile_id=? AND supporter=1'
+      ).bind(Number(data.visivel),me.id).run();
+      if (changed.meta.changes !== 1) return result({error:'A comunidade de membros exige apoio confirmado.'},403);
+    }
+    return result({profile:await withAccount(await current())});
+  }
   if (data.action!=='salvar' && data.action!=='criar') return result({error:'Ação inválida.'},400);
   const edits=profileData(data);
   if (!edits) return result({error:'Use de 2 a 28 letras ou números no nome e selecione um visual.'},400);
@@ -194,10 +258,15 @@ export async function profileApi(request, db, env = {}) {
     if (!existing) return result({error:'Entre novamente para salvar.'},401);
     const was=classOf(existing.avatar);
     if (was!==null && classOf(edits.avatar)!==was) return result({error:'A classe foi escolhida pela cápsula e não pode ser trocada.'},409);
-    await db.prepare('UPDATE profiles SET name=?,avatar=?,frame=? WHERE id=?')
-      .bind(edits.name,edits.avatar,edits.frame,existing.id).run();
+    if (MEMBER_FRAMES.includes(edits.frame) && (await rewardsOf(existing.id))?.supporter !== 1) {
+      return result({error:'Visual exclusivo de membros.'},403);
+    }
+    const saved = await db.prepare('UPDATE profiles SET name=?,avatar=?,frame=? WHERE id=? AND avatar=?')
+      .bind(edits.name,edits.avatar,edits.frame,existing.id,existing.avatar).run();
+    if (saved.meta.changes !== 1) return result({error:'O visual mudou. Reabra o perfil para editar.'},409);
     return result({profile:await withAccount({id:existing.id,...edits})});
   }
+  if (MEMBER_FRAMES.includes(edits.frame)) return result({error:'Visual exclusivo de membros.'},403);
   const id=crypto.randomUUID(),code=token(),session=token();
   await db.batch([
     db.prepare('INSERT INTO profiles VALUES(?,?,?,?,?)').bind(id,await digest(code),edits.name,edits.avatar,edits.frame),

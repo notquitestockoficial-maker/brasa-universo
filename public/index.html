@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
   <script defer src="profile.js"></script>
+  <script defer src="recompensas.js"></script>
   <script defer src="latest.js"></script>
   <script type="module" src="assets/aventura.js"></script>
   <script type="module" src="assets/avatar3d.js"></script>
@@ -84,11 +85,22 @@
         <section id="guide-journal" class="guide-journal" aria-labelledby="journal-title" hidden>
           <div class="journal-main">
             <h3 id="journal-title" tabindex="-1">Diário de missões</h3>
-            <ol id="mission-list"></ol>
+            <div id="journal-episodes" class="journal-episodes"></div>
+            <details><summary>Ver todas as missões</summary><ol id="mission-list"></ol></details>
           </div>
           <div class="journal-inventory">
             <h4>Inventário</h4>
             <ul id="guide-inventory"></ul>
+            <section id="class-chest" class="class-chest" hidden>
+              <h4>Baú da troca de classe</h4>
+              <p id="class-state"></p>
+              <form id="class-exchange" hidden>
+                <label>Nova classe <select name="classe" required><option value="">Escolha uma classe</option><option value="0">Assassino</option><option value="1">Guerreiro</option><option value="2">Mago</option><option value="3">Arqueiro</option><option value="4">Clérigo</option></select></label>
+                <label class="account-terms"><input name="confirm" type="checkbox" required> Entendo que só posso trocar de classe uma vez.</label>
+                <button class="primary" type="submit">Usar item</button>
+              </form>
+              <p id="class-feedback" role="status"></p>
+            </section>
             <button class="primary" id="guide-resume" type="button">Continuar jornada</button>
             <button class="soft" id="guide-reset" type="button" hidden>Jogar novamente</button>
           </div>
@@ -321,9 +333,24 @@
   <section id="estudio" class="wrap studio" aria-labelledby="estudio-titulo">
     <p class="eyebrow">Estúdio Brasa</p><h2 id="estudio-titulo">Da história ao primeiro quadro.</h2><p class="intro">Estude como transformar um roteiro em uma sequência de animação.</p>
     <div class="tier-grid">
-      <article class="tier"><span class="chapter">Gratuito</span><h3>Comece pela cápsula</h3><p>Uma aula prática de roteiro visual e o primeiro capítulo do e-book.</p><button class="soft" type="button" data-open="lesson">Abrir aula gratuita</button><a class="inline" href="ebook.html">Ler amostra do e-book ↗</a></article>
+      <article class="tier"><span class="chapter">Gratuito</span><h3>Comece pela cápsula</h3><p>Aprenda a transformar uma ideia em quatro planos, com Codex ou Claude e vozes no ElevenLabs.</p><a class="soft" href="aula-brasa.html">Abrir aula ilustrada</a><a class="inline" href="Brasa-Primeira-Animacao.pdf" download>Baixar e-book gratuito</a><button class="soft" type="button" data-open="lesson">Fazer o exercício</button></article>
       <article class="tier premium"><span class="chapter">Edição completa · em preparação</span><h3>Curso de produção + e-book</h3><ol><li>Premissa, personagem e roteiro</li><li>Direção de arte, storyboard e consistência</li><li>Movimento, som e montagem</li><li>Projeto final e publicação</li></ol><p>Abertura das vendas em preparação.</p></article>
     </div>
+  </section>
+  <section id="apoio" class="wrap studio" aria-labelledby="apoio-title">
+    <h2 id="apoio-title">Apoie o Universo Brasa</h2>
+    <p class="intro">Sua contribuição ajuda a produzir novos episódios e evoluir o jogo.</p>
+    <div class="tier-grid">
+      <article class="tier"><h3>Contribuição a partir de R$ 5</h3><p>Aguardando a chave Pix da produção.</p></article>
+      <article class="tier premium"><h3>E-book completo por R$ 19,99</h3><p>Acesso vitalício e benefícios de membro. Vendas em preparação.</p></article>
+    </div>
+    <article class="tier member-panel">
+      <h3>Benefícios de membro</h3>
+      <p id="member-status" role="status">🔒 Benefícios bloqueados. Entre na sua conta para consultar o acesso.</p>
+      <ul><li>Molduras e peças exclusivas para o personagem</li><li>Acesso antecipado aos próximos episódios quando disponíveis</li><li>Nome de personagem na comunidade, se você quiser</li><li>Uma troca definitiva de classe, se ainda estiver disponível</li></ul>
+      <button class="soft" id="member-optin" type="button" hidden></button>
+      <ul id="member-names" aria-label="Membros da comunidade"></ul>
+    </article>
   </section>
 </main>
 <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-title">
@@ -356,7 +383,7 @@
       <div class="avatar-controls"></div>
       <input type="hidden" name="avatar" value="m00000">
     </fieldset>
-    <label>Moldura do retrato <select name="frame"><option value="brasa">Brasa</option><option value="cristal">Cristal</option><option value="epica">Épica</option></select></label>
+    <label>Moldura do retrato <select name="frame"><option value="brasa">Brasa</option><option value="cristal">Cristal</option><option value="epica">Épica</option><option value="chama" data-member-frame disabled>Chama · Membros</option><option value="runa" data-member-frame disabled>Runa · Membros</option></select></label>
     <button class="primary" id="profile-save" type="submit">Criar conta</button>
   </form>
   <form id="profile-login" hidden>

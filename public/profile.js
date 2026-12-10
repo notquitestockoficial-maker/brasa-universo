@@ -46,6 +46,7 @@
       const rows=[['Nome',profile.account.nome],['E-mail',profile.account.email],['CPF',profile.account.cpf]];
       for (const [k,v] of rows) { const p=document.createElement('p'); const b=document.createElement('b'); b.textContent=k; p.append(b,' ',v); card.append(p); }
     }
+    for (const option of form.querySelectorAll("[data-member-frame]")) option.disabled=!profile?.rewards?.supporter;
     if (profile) {
       for (const key of ['name','avatar','frame']) form.elements[key].value=profile[key];
       window.dispatchEvent(new CustomEvent('brasa-avatar',{detail:profile.avatar}));
@@ -82,6 +83,16 @@
     cpf.value=d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2');
   });
 
+  dialog.addEventListener('click',event=>{
+    if (event.target!==dialog) return;
+    const bounds=dialog.getBoundingClientRect();
+    if (event.clientX<bounds.left || event.clientX>bounds.right || event.clientY<bounds.top || event.clientY>bounds.bottom) dialog.close();
+  });
+  window.addEventListener('brasa-profile-updated',event=>{
+    profile=event.detail;
+    window.dispatchEvent(new CustomEvent('brasa-avatar',{detail:profile.avatar}));
+    announce();
+  });
   entry.addEventListener('click',()=>run(entry,async()=>{
     dialog.showModal();
     const answer=await api();

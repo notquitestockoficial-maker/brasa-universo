@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aula gratuita do Estúdio Brasa. Passe do primeiro prompt a uma cena animada com roteiro, referências visuais e vozes.">
+  <title>Da ideia à primeira animação | Estúdio Brasa</title>
+  <link rel="stylesheet" href="aula-brasa.css">
+</head>
+<body>
+  <a class="skip-link" href="#aula">Ir para a aula</a>
+  <header class="topbar">
+    <a class="brand" href="./#estudio"><span aria-hidden="true">✦</span> Estúdio Brasa</a>
+    <a class="download" href="Brasa-Primeira-Animacao.pdf" download>Baixar e-book gratuito</a>
+  </header>
+  <main id="aula" class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Aula gratuita</p>
+        <h1>Da ideia à primeira animação</h1>
+        <p>Abra o Codex ou o Claude Code, transforme uma ideia em três quadros e dê voz ao seu personagem.</p>
+        <a href="#passos">Começar a aula <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure>
+        <img src="assets/guia/cafeteria.webp" width="720" height="405" alt="Cena ilustrada da cafeteria do universo Brasa">
+        <figcaption>A cafeteria de Brasa é a referência visual desta aula.</figcaption>
+      </figure>
+    </section>
+    <ol id="passos" class="steps">
+      <li>
+        <article class="step">
+          <div>
+            <p class="eyebrow">01 · Preparar</p>
+            <h2>Abra o projeto e escolha as skills</h2>
+            <p>Crie uma pasta para a cena. Com um dos assistentes instalado, abra essa pasta no aplicativo ou no terminal. Peça para listar as skills disponíveis.</p>
+            <p>Comece pelas de <strong>roteiro</strong>, <strong>storyboard</strong> e <strong>continuidade visual</strong>. Escolha o equivalente no catálogo ou importe uma pasta com um arquivo <code>SKILL.md</code> de uma fonte que você confia. Confira se ela aparece na lista e experimente o passo 2.</p>
+            <p class="references"><a href="https://learn.chatgpt.com/docs/build-skills">Skills no Codex ↗</a> <a href="https://code.claude.com/docs/en/skills">Skills no Claude Code ↗</a></p>
+          </div>
+          <div class="terminal" role="img" aria-label="Exemplo de conferência no terminal: execute codex --version ou claude --version e abra o assistente na pasta da animação.">
+            <span class="terminal-bar" aria-hidden="true"><b></b><b></b><b></b> Terminal</span>
+            <pre aria-hidden="true"><code><span># Verifique a instalação</span>
+codex --version
+<span># ou</span>
+claude --version
+<span># Abra o assistente na pasta da cena</span></code></pre>
+          </div>
+        </article>
+      </li>
+      <li>
+        <article class="step">
+          <div>
+            <p class="eyebrow">02 · Escrever</p>
+            <h2>Dê um objetivo e um obstáculo</h2>
+            <p>Escreva uma frase que diga o que a pessoa quer e o que a impede. Divida em três quadros. No primeiro ela chega, no segundo algo muda, no terceiro ela precisa decidir.</p>
+            <blockquote>“Crie uma cena animada de 15 segundos. Uma entregadora entra numa cafeteria vazia e recebe um bilhete que começa a brilhar. Entregue três quadros com ação, enquadramento e uma fala curta. Termine quando ela decide abrir o bilhete.”</blockquote>
+          </div>
+          <figure>
+            <img src="assets/guia/chegada.webp" width="720" height="405" alt="Cena da série Brasa com a chegada do personagem à vila">
+            <figcaption>Um plano aberto estabelece onde a ação acontece.</figcaption>
+          </figure>
+        </article>
+      </li>
+      <li>
+        <article class="step">
+          <div>
+            <p class="eyebrow">03 · Dirigir</p>
+            <h2>Transforme a referência em regras visuais</h2>
+            <p>Use uma imagem própria ou autorizada. Peça para descrever paleta, luz, contornos e posição da câmera. Escreva o que deve permanecer igual em todos os quadros, como roupa, rosto e cenário.</p>
+            <blockquote>“Use luz âmbar contra sombras roxas, formas arredondadas e câmera à altura dos olhos. Preserve o casaco, a mochila e a disposição das mesas. Gere três quadros novos com o mesmo acabamento.”</blockquote>
+            <p>Compare os quadros lado a lado antes de animar. A ação deve avançar sem que rosto, roupa ou cenário mudem por acidente.</p>
+          </div>
+          <figure>
+            <img src="assets/guia/leitura.webp" width="720" height="405" alt="Trecho de Brasa com tons escuros e iluminação quente">
+            <figcaption>Observe como cor e contraste ajudam a reconhecer o universo.</figcaption>
+          </figure>
+        </article>
+      </li>
+      <li>
+        <article class="step">
+          <div>
+            <p class="eyebrow">04 · Dar voz</p>
+            <h2>Teste duas falas no ElevenLabs</h2>
+            <p>No Text to Speech, escolha uma voz do catálogo ou uma voz autorizada. Gere uma fala por vez e compare duas interpretações da mesma frase. Baixe a escolhida e encaixe o áudio no quadro em que ela acontece.</p>
+            <blockquote>Entregadora: “De quem é esse bilhete?”<br>Narrador: “Ela teve a resposta antes de abrir.”</blockquote>
+            <p class="references"><a href="https://elevenlabs.io/docs/overview/capabilities/text-to-speech">Guia de voz do ElevenLabs ↗</a></p>
+          </div>
+          <figure>
+            <img src="assets/guia/escola.webp" width="720" height="405" alt="Cena do personagem de Brasa na escola">
+            <figcaption>Escute a fala junto com a cena para ajustar ritmo e pausas.</figcaption>
+          </figure>
+        </article>
+      </li>
+    </ol>
+    <aside class="next">
+      <p class="eyebrow">Edição completa em preparação</p>
+      <h2>O próximo passo é produzir uma sequência inteira</h2>
+      <p>A edição completa aprofunda direção de arte, continuidade entre cenas, montagem de voz e som e revisão do episódio.</p>
+      <a href="./#estudio">Voltar ao Estúdio Brasa <span aria-hidden="true">↗</span></a>
+    </aside>
+  </main>
+  <footer class="footer">Estúdio Brasa · História e imagens de <a href="https://www.instagram.com/kauaniversoo/">Kauaniversoo</a> · Desenvolvimento NQS</footer>
+</body>
+</html>
