@@ -171,15 +171,21 @@ ACOES.andando.per = ACOES.olhar.per = 1.15;
 let acao = 'parado', tA = 0, antes = NEUTRA, ultima = NEUTRA, troca = 1;
 function poeAcao(n) { if (n === acao) { tA = 0; return; } antes = ultima; troca = 0; acao = n; tA = 0; ultEv = -1; const A = ACOES[n]; if (!A.mao) leva.forEach((L, i) => { if (L.na === 'mao') moverAdaga(i, 'bainha'); }); }
 // ---------- aplica a pose nos ossos e assenta o pe mais baixo no chao ----------
-const pontoPe = V(); let ultEv = -1, piscar = 2;
+const pontoPe = V(), espacoDoModelo = new T.Matrix4(); let ultEv = -1, piscar = 2;
 function aplica(p) {
   quadril.rotation.set(p.qLean, p.qGiro, 0); tronco.rotation.set(p.lean, p.giro, p.roll); cabeca.rotation.set(p.hp, p.hy - p.giro * .4, p.hr);
   PE.forEach((L, i) => { const k = i ? 'D' : 'E'; L.coxa.rotation.set(-p['coxa' + k], 0, L.s * p['cabre' + k]); L.joelho.rotation.x = p['joelho' + k]; L.tornozelo.rotation.x = p['coxa' + k] - p['joelho' + k] - p.qLean + p['pe' + k]; });
   BR.forEach((B, i) => { const k = i ? 'D' : 'E'; B.omb.rotation.set(-p['omb' + k], B.s * p['ogira' + k], B.s * p['oabre' + k]); B.cot.rotation.x = -p['cot' + k]; B.pun.rotation.x = p['pun' + k]; });
   // as abas da saia seguem a coxa que vai mais longe
   const fr = max(p.coxaE, p.coxaD, 0), tr = max(-p.coxaE, -p.coxaD, 0); ABAS[0].rotation.x = -fr * .85 - p.qLean; ABAS[2].rotation.x = tr * .8; ABAS[1].rotation.z = p.cabreE * .8; ABAS[3].rotation.z = -p.cabreD * .8;
+  cena.updateWorldMatrix(true, false);
+  espacoDoModelo.copy(cena.matrixWorld).invert();
   raiz.position.set(0, 0, p.avanca); raiz.updateMatrixWorld(true);
-  let baixo = Infinity; for (const L of PE) for (const s of L.sola) { pontoPe.copy(s).applyMatrix4(L.tornozelo.matrixWorld); baixo = min(baixo, pontoPe.y); }
+  let baixo = Infinity;
+  for (const L of PE) for (const s of L.sola) {
+    pontoPe.copy(s).applyMatrix4(L.tornozelo.matrixWorld).applyMatrix4(espacoDoModelo);
+    baixo = min(baixo, pontoPe.y);
+  }
   raiz.position.y = -baixo + p.lift; raiz.updateMatrixWorld(true);
 }
 
@@ -206,10 +212,21 @@ function update(dt, nextAction) {
     ADAGA[1].visible=false;
   }
   if (acao === 'arremesso' && loc > 1.72 && loc < 2.05) FAG.forEach((f, i) => { if (f.t > 1) { f.t = 0; f.de.set((Math.random() - .5) * 1.6, Math.random() * 1.4 - .3, (Math.random() - .5) * 1.6); } });
-  { const alvo = V(); BR[1].pun.localToWorld(alvo.copy(POS_MAO)); FAG.forEach(f => { if (f.t > 1) { f.m.visible = false; return; } f.t += dt / .33; const k = suave(f.t); f.m.visible = true; f.m.position.copy(alvo).addScaledVector(f.de, 1 - k); f.m.scale.setScalar(.06 * (1 - k * .6)); f.m.material.opacity = .9 * sin(PI * min(1, f.t)); }); }
+  { const alvo = BR[1].pun.localToWorld(V().copy(POS_MAO)).applyMatrix4(espacoDoModelo); FAG.forEach(f => { if (f.t > 1) { f.m.visible = false; return; } f.t += dt / .33; const k = suave(f.t); f.m.visible = true; f.m.position.copy(alvo).addScaledVector(f.de, 1 - k); f.m.scale.setScalar(.06 * (1 - k * .6)); f.m.material.opacity = .9 * sin(PI * min(1, f.t)); }); }
   // rastro da lamina
   RASTRO.forEach((r, i) => { const a = ADAGA[i], pt = a.localToWorld(V(.05, .85, 0)), pb = a.localToWorld(V(0, .3, 0)), h = r.hist; const vel = h.length ? pt.distanceTo(h[0][0]) / max(dt, 1e-4) : 0; h.unshift([pt, pb]); if (h.length > r.N) h.pop(); r.forca = mix(r.forca, lim((vel - 7) / 10) * (a.visible && leva[i].na !== 'bainha' ? 1 : 0), .35);
-    const pos = r.m.geometry.attributes.position, cor = r.m.geometry.attributes.color; for (let k = 0; k < r.N; k++) { const [x, y] = h[min(k, h.length - 1)], f = (1 - k / r.N) ** 1.5 * r.forca; pos.setXYZ(k * 2, x.x, x.y, x.z); pos.setXYZ(k * 2 + 1, y.x, y.y, y.z); cor.setXYZ(k * 2, f, f * .85, f * .6); cor.setXYZ(k * 2 + 1, f * .3, f * .2, f * .1); } pos.needsUpdate = cor.needsUpdate = true; });
+    const pos = r.m.geometry.attributes.position, cor = r.m.geometry.attributes.color;
+    for (let k = 0; k < r.N; k++) {
+      const [x, y] = h[min(k, h.length - 1)], f = (1 - k / r.N) ** 1.5 * r.forca;
+      pontoPe.copy(x).applyMatrix4(espacoDoModelo);
+      pos.setXYZ(k * 2, pontoPe.x, pontoPe.y, pontoPe.z);
+      pontoPe.copy(y).applyMatrix4(espacoDoModelo);
+      pos.setXYZ(k * 2 + 1, pontoPe.x, pontoPe.y, pontoPe.z);
+      cor.setXYZ(k * 2, f, f * .85, f * .6);
+      cor.setXYZ(k * 2 + 1, f * .3, f * .2, f * .1);
+    }
+    pos.needsUpdate = cor.needsUpdate = true;
+  });
   // piscar
   piscar -= dt; const fecha = piscar < .12 ? 1 - abs(piscar - .06) / .06 : 0; OLHOS.forEach(o => o.scale.y = .088 * (1 - .92 * lim(fecha))); if (piscar < 0) piscar = 2.2 + Math.random() * 2.5;
 }
