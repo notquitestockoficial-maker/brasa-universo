@@ -10,12 +10,13 @@
   <script defer src="app.js"></script>
   <script defer src="profile.js"></script>
   <script defer src="latest.js"></script>
+  <script type="module" src="assets/aventura.js"></script>
   <script type="module" src="assets/avatar3d.js"></script>
 </head>
 <body class="intro-pending"><a class="skip" href="#cidade">Ir para o conteúdo</a>
 <header class="site-header">
   <a class="brand" href="#main" aria-label="Brasa, início"><span class="ember" aria-hidden="true">✦</span> BRASA</a>
-  <nav aria-label="Navegação"><a href="#cidade">Guia</a><a href="#episodios">Episódios</a><a href="#estudio">Estúdio</a><button id="profile-open" type="button">Entrar</button></nav>
+  <nav aria-label="Navegação"><a href="#cidade">Guia</a><a href="#aventura">Jogar</a><a href="#episodios">Episódios</a><a href="#estudio">Estúdio</a><button id="profile-open" type="button">Entrar</button></nav>
 </header>
 <main id="main" tabindex="-1">
   <section class="hero" aria-labelledby="titulo">
@@ -94,6 +95,36 @@
         </section>
         <button id="place-motion" class="soft motion-toggle" type="button" hidden>Pausar cenário</button>
       </div>
+    </div>
+  </section>
+  <section id="aventura" class="wrap adventure" aria-labelledby="adventure-title">
+    <p class="eyebrow">Aventura 2.5D</p>
+    <h2 id="adventure-title">Jogue como Lucas</h2>
+    <p class="intro">Acompanhe os primeiros passos de Lucas em Brasa, do baú na floresta ao confronto com o lobo de cinzas.</p>
+    <div class="adventure-shell">
+      <div class="adventure-stage" id="adventure-stage" data-zone="floresta">
+        <canvas id="adventure-canvas" aria-label="Aventura jogável de Lucas" tabindex="0" hidden></canvas>
+        <div class="adventure-hud" id="adventure-hud" hidden>
+          <div><span class="chapter" id="adventure-chapter">Área 1 de 3</span><h3 id="adventure-zone">Floresta</h3></div>
+          <p id="adventure-objective">Encontre o baú coberto de musgo.</p>
+        </div>
+        <div class="adventure-start" id="adventure-start">
+          <button class="primary" id="adventure-play" type="button">Começar aventura</button>
+        </div>
+        <div class="adventure-start" id="adventure-finish" hidden>
+          <div><h3>A brasa viva é sua.</h3><p>Você completou a travessia de Lucas.</p><button class="primary" id="adventure-replay" type="button">Jogar de novo</button></div>
+        </div>
+        <div class="adventure-controls" id="adventure-controls" hidden>
+          <div class="adventure-pad" role="group" aria-label="Mover Lucas">
+            <button type="button" data-move="up" aria-label="Avançar">↑</button>
+            <button type="button" data-move="left" aria-label="Ir para a esquerda">←</button>
+            <button type="button" data-move="down" aria-label="Voltar">↓</button>
+            <button type="button" data-move="right" aria-label="Ir para a direita">→</button>
+          </div>
+          <button class="primary" id="adventure-action" type="button">Interagir</button>
+        </div>
+      </div>
+      <div class="adventure-footer"><p>Teclado: WASD ou setas para mover. Espaço para agir. Na floresta, siga para a direita.</p><p id="adventure-status" role="status"></p></div>
     </div>
   </section>
   <section id="episodios" class="wrap chapters" aria-labelledby="historia">
