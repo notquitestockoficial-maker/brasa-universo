@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marca de Brasa, animada</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+</head>
+<body>
+<canvas id="palco" aria-hidden="true"></canvas>
+<script src="gemeas.js"></script>
+<script>
+// A adaga Brasa (aco negro) girando em pe no fundo preto: a lamina tem grossura quando vira de lado,
+// a marca de brasa dentro dela pulsa, e faiscas sobem. A cada volta, um clarao de "teleporte".
+(() => {
+  const tela = document.getElementById('palco'), g = tela.getContext('2d'), { sin, cos, min, max, random, PI } = Math;
+  let W = 0, H = 0, dpr = 1, rodar = true;
+  const medir = () => { dpr = min(1.5, devicePixelRatio || 1); W = tela.clientWidth; H = tela.clientHeight; tela.width = W * dpr; tela.height = H * dpr; };
+  addEventListener('resize', medir); medir();
+  addEventListener('message', e => { if (e.origin === location.origin && e.data && 'rodar' in e.data) rodar = e.data.rodar; });
+  Gemeas.fita = 1; Gemeas.halo = 1;
+  const fa = [];
+  let t = 0, u = performance.now();
+  function laco(n) {
+    requestAnimationFrame(laco); if (!rodar || n - u < 31) { if (!rodar) u = n; return; } const dt = min(.05, (n - u) / 1000); u = n; t += dt; Gemeas.t = t;
+    const e = min(W / 150, H / 290), cx = W / 2, cy = H * .5 + 50 * e + sin(t * 1.3) * 6 * e, giro = t * 1.1, volta = (giro / (2 * PI)) % 1;
+    // pulso da marca: forte quando a lamina fica de frente
+    const frente = Math.abs(cos(giro)), pulso = .55 + .45 * frente ** 4, clarao = max(0, 1 - Math.abs(volta - .5) * 14);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    const luz = g.createRadialGradient(cx, cy - 90 * e, 4, cx, cy - 90 * e, 150 * e); luz.addColorStop(0, `rgba(255,110,40,${.22 * pulso + .3 * clarao})`); luz.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = luz; g.fillRect(0, 0, W, H);
+    // faiscas
+    if (random() < dt * 26) fa.push({ x: cx + (random() - .5) * 40 * e, y: cy - random() * 150 * e, vx: (random() - .5) * 50, vy: -40 - random() * 90, v: 0, d: .8 + random() * 1.4, r: .6 + random() * 1.6 });
+    if (clarao > .9 && random() < .6) for (let i = 0; i < 10; i++) fa.push({ x: cx, y: cy - 90 * e, vx: (random() - .5) * 360, vy: (random() - .5) * 360, v: 0, d: .4 + random() * .5, r: 1 + random() * 1.5 });
+    g.globalCompositeOperation = 'lighter';
+    for (let i = fa.length - 1; i >= 0; i--) { const f = fa[i]; f.v += dt; if (f.v > f.d) { fa.splice(i, 1); continue; } f.vy -= 20 * dt; f.x += f.vx * dt + sin(t * 3 + i) * .3; f.y += f.vy * dt; const k = 1 - f.v / f.d; g.fillStyle = `rgba(255,${150 + 80 * k | 0},${60 * k | 0},${k})`; g.beginPath(); g.arc(f.x, f.y, f.r * (1 + k), 0, 7); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+    Gemeas.adaga(g, cx, cy, -PI / 2, e, { giro, luz: pulso, calor: .12 * pulso + .5 * clarao, t });
+    if (clarao > 0) { g.fillStyle = `rgba(255,230,190,${clarao * .16})`; g.fillRect(0, 0, W, H); }
+  }
+  requestAnimationFrame(laco);
+})();
+</script>
+</body>
+</html>

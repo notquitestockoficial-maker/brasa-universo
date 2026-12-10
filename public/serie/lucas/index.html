@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lucas, animado</title>
+<style>html{color-scheme:dark}html,body{margin:0;height:100%;background:transparent;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+</head>
+<body>
+<canvas id="palco" aria-hidden="true"></canvas>
+<script src="boneco.js"></script>
+<script src="movimentos.js"></script>
+<script>window.ROTEIRO = { topo: .2, x: .5, chao: .93, altura: .8, luz: 'rgba(242,112,58,.28)', passos: [
+  { m: 'olhar-site', dura: 5 }, { m: 'acenar-site', dura: 4, olhos: 'gesto' }, { m: 'olhar-site', dura: 3 },
+  { m: 'andar-frente', dura: 2.6, perto: [0, 1] }, { m: 'espiar-site', dura: 3.6, perto: 1, olhos: 'fixo' },
+  { m: 'virar-tras', dura: 2.8, perto: 1, olhos: 'nao' }, { m: 'andar-costas', dura: 2.6, perto: [1, 0], olhos: 'nao' }, { m: 'virar-frente', dura: 2.8, olhos: 'nao' },
+  { m: 'cruzar-site', dura: 5.5 }, { m: 'parado', dura: 4.4, olhos: 'gesto' } ] };</script>
+<script src="../personagem.js"></script>
+</body>
+</html>

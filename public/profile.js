@@ -1,6 +1,8 @@
 (() => {
   const dialog=document.querySelector('#profile-dialog');
   const entry=document.querySelector('#profile-open');
+  // a pagina 3D manda para /#conta: abre a janela de conta assim que o site carregar
+  if (location.hash==='#conta') addEventListener('load',()=>entry?.click(),{once:true});
   const form=document.querySelector('#profile-form');
   const login=document.querySelector('#profile-login');
   const tabs=[...document.querySelectorAll('[data-profile-mode]')];

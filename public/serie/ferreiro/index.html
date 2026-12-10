@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ferreiro, animado</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+</head>
+<body>
+<canvas id="palco" aria-hidden="true"></canvas>
+<script src="boneco.js"></script>
+<script src="movimentos.js"></script>
+<script>window.ROTEIRO = { x: .52, chao: .93, altura: .8, luz: 'rgba(255,140,50,.26)', moedas: { x: .16 },
+  // armadura de batalha (homenagem ao Grid): aco escuro, placas, detalhes de ouro e o vermelho no tabardo
+  armadura: { tunica: ['#3a3f4d', '#232733'], costura: '#e2b457', calca: ['#262934', '#15171e'], calcaEsc: '#0b0c10', avental: ['#9a1c27', '#5c0f17'], aventalLuz: '#f0c562', dobra: ['#4a5060', '#2c303b'], dobraEsc: '#12141a',
+    couro: ['#4b5162', '#2b2f3a'], couroEsc: '#101117', couroLuz: '#b7c0d4', luva: ['#59607a', '#353a4a'], luvaDobra: '#1b1d25', bota: ['#2c2f3b', '#191b23'], sola: '#0b0b0f', ouro: '#f3c766', ouroEsc: '#a87929' },
+  passos: [
+  { m: 'acenar-site', dura: 4, olhos: 'gesto' }, { m: 'olhar-site', dura: 3 }, { m: 'parado', dura: 2.6, skin: 'veste', olhos: 'gesto' },
+  { m: 'cruzar-site', dura: 5 }, { m: 'dinheiro-site', dura: 5, olhos: 'fixo', moedas: 1 }, { m: 'parado', dura: 2.6, skin: 'tira', olhos: 'gesto' }, { m: 'olhar-site', dura: 3 } ] };</script>
+<script src="../personagem.js"></script>
+</body>
+</html>

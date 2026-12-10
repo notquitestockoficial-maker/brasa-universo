@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRASA — A cápsula vai ler a sua vida</title>
+<meta name="description" content="No Brasa, ninguém escolhe a própria classe. A cápsula lê a sua vida e escolhe por você. Acompanhe o Lucas e descubra a sua.">
+<meta name="theme-color" content="#0c080b">
+<link rel="stylesheet" href="palco-3d.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+
+<header class="topo">
+  <a class="marca" href="/" aria-label="BRASA, voltar ao site"><canvas class="logo" data-logo="topo" width="300" height="80" aria-hidden="true"></canvas><span class="marca-texto">BRASA</span></a>
+  <nav aria-label="Seções">
+    <a href="#lucas">Lucas</a>
+    <a href="#referencias">Referências</a>
+    <a href="#assistir">Assistir</a>
+    <a class="nav-cta" href="/conta.html" data-abrir="conta">Entrar</a>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <!-- ========== ABERTURA: a capsula e a unica peca em 3D; o fundo e a mata 2.5D da serie ========== -->
+  <section class="s-hero" aria-labelledby="hero-titulo">
+    <canvas id="palco" aria-hidden="true"></canvas>
+    <div class="fundo-reserva" aria-hidden="true"></div>
+    <p class="rotulo hero-rotulo">Uma série de @kauaniversoo</p>
+    <div class="hero-base">
+      <h1 id="hero-titulo"><span class="sr">BRASA. </span>A cápsula lê a sua vida <em>e escolhe quem você vai ser.</em></h1>
+      <label class="abrir">
+        <span class="abrir-dica"><span class="so-mouse">Passe o mouse para o lado</span><span class="so-dedo">Arraste para o lado</span> para abrir a cápsula</span>
+        <input id="abrir-capsula" type="range" min="0" max="100" value="0" aria-label="Abrir a cápsula">
+      </label>
+      <div class="acoes">
+        <a class="btn" href="#assistir">Assistir à série</a>
+        <a class="btn btn-linha" href="#lucas">Conhecer o Lucas</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== O QUE E O BRASA ========== -->
+  <section id="o-que-e" class="s-bloco s-sobre" aria-labelledby="sobre-titulo">
+    <div class="sobre-texto">
+      <p class="rotulo">O que é o Brasa</p>
+      <h2 id="sobre-titulo">Uma animação de RPG sobre recomeçar do zero.</h2>
+      <p>Lucas sofreu bullying na escola e passou anos sendo subestimado. Ele junta dinheiro trabalhando numa cafeteria para entrar em Brasa, um jogo em que você deita numa cápsula e ela lê a sua vida para escolher a sua classe. Lá dentro, o garoto de quem riam vira assassino e começa a subir, nível por nível.</p>
+    </div>
+    <ul class="sobre-pilares">
+      <li><b>RPG de verdade</b><span>Classes, níveis, habilidades, guildas e monstros.</span></li>
+      <li><b>Animação 2D e 2.5D</b><span>Personagens desenhados e cenários com profundidade.</span></li>
+      <li><b>Episódios curtos</b><span>Saem primeiro no Instagram e no TikTok.</span></li>
+    </ul>
+  </section>
+
+  <!-- ========== LUCAS ========== -->
+  <section id="lucas" class="s-lucas" aria-labelledby="lucas-titulo">
+    <figure class="lucas-arte">
+      <iframe class="boneco" data-src="/serie/lucas/" title="Lucas animado: acena, cruza os braços e olha para os cantos da tela" tabindex="-1"></iframe>
+    </figure>
+    <div class="lucas-texto">
+      <p class="rotulo">Jogador 01 <span class="ponto">·</span> O protagonista</p>
+      <h2 id="lucas-titulo" class="titulo-nome">Lucas</h2>
+      <p class="lucas-gancho">Riram dele na escola. A cápsula viu outra coisa.</p>
+      <p>Lucas sofreu bullying na escola. Depois de formado, foi trabalhar numa cafeteria e juntou cada centavo para entrar em Brasa. Quando deitou na cápsula, ela leu a vida dele e escolheu: assassino. Lá dentro, a adaga deixa uma marca de brasa, e ele aparece ao lado dela.</p>
+      <p class="lucas-autor"><b>Quem está por trás.</b> O Lucas nasceu da história do Kauan, o criador da série (<a href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">@kauaniversoo</a>). Ele também passou por bullying e transformou isso no Brasa: a história de alguém que foi subestimado e encontra o próprio lugar.</p>
+      <dl class="ficha">
+        <div><dt>Classe</dt><dd>Assassino</dd></div>
+        <div><dt>Traço</dt><dd>Paciente</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ========== REFERENCIAS DE ANIME ========== -->
+  <section id="referencias" class="s-bloco" aria-labelledby="ref-titulo">
+    <header class="cabeca">
+      <p class="rotulo">Easter eggs</p>
+      <h2 id="ref-titulo">Referências de anime</h2>
+      <p>Algumas peças do Brasa piscam para os animes que a gente ama. Achou outra? Comenta no vídeo.</p>
+    </header>
+    <ul class="refs">
+      <li class="ref">
+        <div class="ref-arte ref-forja"><iframe class="boneco" data-src="/serie/ferreiro/" title="O Ferreiro animado: acena, cruza os braços e se encanta com o dinheiro que cai" tabindex="-1"></iframe></div>
+        <div class="ref-texto">
+          <p class="ref-tag">Overgeared</p>
+          <h3>O Ferreiro <span class="seta" aria-hidden="true">→</span> Grid</h3>
+          <p>O ferreiro da vila lembra o Grid, protagonista de Overgeared: o ferreiro que virou o melhor de todos. Por isso tudo o que ele forja sai de classe alta.</p>
+        </div>
+      </li>
+      <li class="ref">
+        <div class="ref-arte"><iframe class="boneco" data-src="/serie/adaga/" title="A adaga do Lucas girando, com faíscas e a marca de brasa acesa" tabindex="-1"></iframe></div>
+        <div class="ref-texto">
+          <p class="ref-tag">Naruto</p>
+          <h3>Marca de Brasa <span class="seta" aria-hidden="true">→</span> Minato</h3>
+          <p>A habilidade do Lucas é uma homenagem ao Minato: a adaga crava, deixa a marca, e ele reaparece junto dela.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ========== ONDE ASSISTIR ========== -->
+  <section id="assistir" class="s-bloco s-assistir" aria-labelledby="assistir-titulo">
+    <div class="assistir-texto">
+      <p class="rotulo">Onde assistir</p>
+      <h2 id="assistir-titulo">Os episódios saem primeiro nas redes.</h2>
+      <p>Assista, comente e ajude a decidir o caminho do Lucas.</p>
+    </div>
+    <div class="redes">
+      <a class="rede" href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" class="cheio"/></svg>
+        <span><b>Instagram</b>@kauaniversoo</span><i aria-hidden="true">↗</i>
+      </a>
+      <a class="rede" href="https://www.tiktok.com/@seriekauan" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg>
+        <span><b>TikTok</b>@seriekauan</span><i aria-hidden="true">↗</i>
+      </a>
+    </div>
+  </section>
+
+  <!-- ========== DENTRO DO SITE ========== -->
+  <section id="explorar" class="s-bloco" aria-labelledby="explorar-titulo">
+    <header class="cabeca">
+      <p class="rotulo">Dentro do site</p>
+      <h2 id="explorar-titulo">Escolha por onde entrar.</h2>
+    </header>
+    <div class="cartoes">
+      <a class="cartao cartao-jogo" href="/jogo.html" data-abrir="jogo"><span class="num">▶</span><h3>Jogue como Lucas</h3><p>Explore o mundo do Brasa com as habilidades dele. Abre em tela cheia.</p></a>
+    </div>
+  </section>
+
+  <!-- ========== APOIE O CRIADOR: texto de um lado, valor e chave Pix do outro ========== -->
+  <section id="apoiar" class="s-bloco s-apoio" aria-labelledby="apoio-titulo">
+    <div class="apoio-texto">
+      <p class="rotulo">Apoie o criador</p>
+      <h2 id="apoio-titulo">Cada Pix acende mais um episódio.</h2>
+      <p>O Brasa é uma série independente, animada pelo Kauan. Se a história do Lucas te pegou, um Pix ajuda a próxima brasa a acender.</p>
+    </div>
+    <div class="apoio-pix">
+      <div class="niveis" role="radiogroup" aria-label="Tamanho do apoio">
+        <button type="button" role="radio" aria-checked="false" data-nivel="0"><b>Faísca</b><span>R$ 5</span></button>
+        <button type="button" role="radio" aria-checked="true" data-nivel="1"><b>Brasa</b><span>R$ 10</span></button>
+        <button type="button" role="radio" aria-checked="false" data-nivel="2"><b>Fogueira</b><span>R$ 25</span></button>
+      </div>
+      <div class="chave">
+        <span class="chave-rotulo">Chave Pix (e-mail)</span>
+        <code id="chave-pix">kauancosta1960@gmail.com</code>
+        <button type="button" class="btn" id="copiar-pix">Copiar chave</button>
+      </div>
+      <p class="apoio-dica" id="apoio-status" role="status">Escolha um valor, copie a chave e cole no app do seu banco. Qualquer valor a partir de R$ 5 ajuda.</p>
+    </div>
+  </section>
+
+  <!-- ========== SUA VEZ: fundo preto e a capsula 3D abrindo e fechando sozinha ========== -->
+  <section id="entrar" class="s-cta" aria-labelledby="entrar-titulo">
+    <canvas id="vitrine" aria-hidden="true"></canvas>
+    <div class="cta-texto">
+      <p class="rotulo">Sua vez</p>
+      <h2 id="entrar-titulo">Deite na cápsula.</h2>
+      <p>Crie sua conta, monte o seu personagem e guarde o progresso do guia. A classe, como sempre, quem escolhe é a cápsula.</p>
+      <div class="acoes">
+        <a class="btn" href="/conta.html" data-abrir="conta">Criar minha conta</a>
+        <a class="btn btn-linha" href="#apoiar">Apoiar com Pix</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ========== QUEM CRIOU ========== -->
+  <section id="criador" class="s-bloco s-criador" aria-labelledby="criador-titulo">
+    <figure class="criador-foto"><img src="assets/kauan.webp" width="436" height="662" alt="Kauan, criador do Brasa, de boné azul e camiseta azul" loading="lazy" decoding="async"></figure>
+    <div class="criador-texto">
+      <p class="rotulo">Quem criou</p>
+      <h2 id="criador-titulo">Oi, eu sou o Kauan.</h2>
+      <p>Tenho 20 anos, sou paulista e moro em São Paulo. Fiz cursos de programação, design, design 3D e criação de jogos 3D, e o Brasa é onde junto tudo isso: roteiro, personagens, cenários e animação.</p>
+      <p>Estou começando a fazer vídeos nesse estilo e cada episódio me ensina algo novo. O Lucas nasceu da minha própria história, e a ideia é essa: mostrar que dá para começar do zero e evoluir, dentro e fora do jogo.</p>
+      <ul class="selos" aria-label="Um pouco sobre mim">
+        <li>20 anos</li><li>São Paulo</li><li>Programação</li><li>Design</li><li>3D e jogos</li>
+      </ul>
+      <a class="btn btn-linha" href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">Me siga no Instagram</a>
+    </div>
+    <aside class="curso" aria-labelledby="curso-titulo">
+      <div class="curso-topo"><span class="curso-selo">Grátis</span><span class="curso-data">Janeiro de 2027</span></div>
+      <h3 id="curso-titulo">Vem aí: curso completo de animação.</h3>
+      <p>Tudo o que eu uso para fazer o Brasa, em videoaulas bem explicadas e sempre atualizadas com novas skills e ferramentas.</p>
+      <div class="curso-extras">
+        <span><b>Comunidade</b> de network, para todo mundo se ajudar</span>
+        <span><b>Aulas ao vivo</b> no Google Meet, com dia marcado</span>
+      </div>
+      <ul>
+        <li>Instalar as ferramentas, passo a passo</li>
+        <li>Achar boas referências</li>
+        <li>Animar os seus personagens</li>
+        <li>Deixar a animação mais natural</li>
+        <li>Cenários 3D e 2.5D de alta qualidade</li>
+        <li>Vozes, sons e montagem do episódio</li>
+        <li>Economizar tokens do Claude, mesmo no Claude Pro</li>
+        <li>Algoritmo do Instagram para viralizar</li>
+        <li>Organizar o perfil para começar a postar</li>
+      </ul>
+      <p class="curso-aviso">Sem dia marcado ainda: fique de olho no Instagram para saber primeiro.</p>
+    </aside>
+  </section>
+
+<footer class="rodape">
+  <canvas class="logo logo-grande" data-logo="rodape" width="1200" height="520" aria-hidden="true"></canvas>
+  <div class="rodape-grade">
+    <div>
+      <p class="rodape-frase">Ninguém escolhe a própria classe.</p>
+      <p>Uma série animada de <a href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">@kauaniversoo</a>.</p>
+    </div>
+    <nav aria-label="Rodapé">
+      <p class="rodape-titulo">Série</p>
+      <a href="#lucas">Lucas</a>
+      <a href="#referencias">Referências</a>
+      <a href="#assistir">Onde assistir</a>
+    </nav>
+    <nav aria-label="Site">
+      <p class="rodape-titulo">Site</p>
+      <a href="/jogo.html" data-abrir="jogo">Jogue como Lucas</a>
+      <a href="/conta.html" data-abrir="conta">Entrar</a>
+    </nav>
+    <nav aria-label="Redes">
+      <p class="rodape-titulo">Redes</p>
+      <a href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+      <a href="https://www.tiktok.com/@seriekauan" target="_blank" rel="noopener noreferrer">TikTok ↗</a>
+    </nav>
+  </div>
+  <div class="rodape-linha">
+    <span>© BRASA</span>
+    <span>Desenvolvimento NQS</span>
+    <a href="/">Voltar ao site</a>
+  </div>
+</footer>
+
+<script src="assets/logo-brasa.js" defer></script>
+<script src="pagina-3d.js" defer></script>
+<script type="module" src="assets/capsula3d.js"></script>
+</body>
+</html>
