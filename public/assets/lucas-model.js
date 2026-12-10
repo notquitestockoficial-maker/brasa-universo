@@ -28,7 +28,12 @@ const C = { pele: 0xf8cfac, peleS: 0xe8b08a, nariz: 0xd99572, escuro: 0x2a1a16, 
 
 // The profile uses the same rig and costume pieces as the adventure.
 if (appearance) Object.assign(C, appearance.colors);
-const hairstyle = appearance?.hairstyle ?? 'hood';
+const civilian = appearance?.outfit === 'civilian';
+if (civilian) Object.assign(C, {
+  tunica: 0x2e3244, tunicaE: 0x252738, calca: 0x747784,
+  bota: 0x424354, botaL: 0x626477, sola: 0x92909c,
+});
+const hairstyle = appearance?.hairstyle ?? (civilian ? 'spiky' : 'hood');
 const expression = appearance?.expression ?? 'determined';
 
 // ---------- o corpo: medidas do Lucas 2D divididas por 100 (coxa 1,30, canela 1,30, tronco 2,21, braco 1,08 + 0,86) ----------
@@ -37,22 +42,25 @@ quadril.rotation.order = 'YXZ'; tronco.rotation.order = 'YXZ';
 // tunica: do quadril ao pescoco
 { const pts = [[.001, -.06], [.38, -.05], [.38, .4], [.41, .9], [.46, 1.4], [.49, 1.78], [.41, 2.0], [.19, 2.16], [.001, 2.19]].map(([r, y]) => new T.Vector2(r, y));
   P(tronco, new T.LatheGeometry(pts, 40), C.tunica, { s: [1, 1, .74] });
-  const frente = new T.CatmullRomCurve3([V(0, 1.75, .37), V(0, 1.0, .31), V(0, .2, .29)]); costura(tronco, frente, 14, C.costura);
+  if (!civilian) {
+    const frente = new T.CatmullRomCurve3([V(0, 1.75, .37), V(0, 1.0, .31), V(0, .2, .29)]);
+    costura(tronco, frente, 14, C.costura);
+  }
   // dobras do pano no peito
   for (const [x, y, a] of [[.17, 1.3, .5], [-.19, 1.15, -.45], [.12, .7, .3]]) P(tronco, cil(.012, .012, .32, 6), C.tunicaE, { p: [x, y, .33], r: [.2, 0, a], traco: false, sombra: false }); }
 // saia da tunica em quatro abas: a da frente e a de tras acompanham as coxas, para a perna nunca furar o pano
-const ABAS = [0, 1, 2, 3].map(i => { const pts = [[.41, 0], [.46, -.28], [.52, -.58], [.56, -.74]].map(([r, y]) => new T.Vector2(r, y)), a = i * PI / 2, geo = new T.LatheGeometry(pts, 12, a - PI / 4 + .03, PI / 2 - .06), g = G(quadril, 0, .08, 0); g.scale.z = .78; P(g, geo, i % 2 ? C.tunicaE : C.tunica, { dupla: true }); const bainha = []; for (let k = 0; k <= 12; k++) { const f = a - PI / 4 + .03 + (PI / 2 - .06) * k / 12; bainha.push(V(.53 * sin(f), -.66, .53 * cos(f))); } costura(g, new T.CatmullRomCurve3(bainha), 7, C.costura); return g; });
+const ABAS = civilian ? [] : [0, 1, 2, 3].map(i => { const pts = [[.41, 0], [.46, -.28], [.52, -.58], [.56, -.74]].map(([r, y]) => new T.Vector2(r, y)), a = i * PI / 2, geo = new T.LatheGeometry(pts, 12, a - PI / 4 + .03, PI / 2 - .06), g = G(quadril, 0, .08, 0); g.scale.z = .78; P(g, geo, i % 2 ? C.tunicaE : C.tunica, { dupla: true }); const bainha = []; for (let k = 0; k <= 12; k++) { const f = a - PI / 4 + .03 + (PI / 2 - .06) * k / 12; bainha.push(V(.53 * sin(f), -.66, .53 * cos(f))); } costura(g, new T.CatmullRomCurve3(bainha), 7, C.costura); return g; });
 // cinto de corda com no e pontas soltas
-{ const g = G(quadril, 0, .06, 0); g.scale.z = .76; P(g, new T.TorusGeometry(.412, .045, 10, 48), C.corda, { r: [PI / 2, 0, 0] }); P(g, new T.TorusGeometry(.412, .02, 6, 48), C.cordaE, { p: [0, .035, 0], r: [PI / 2, 0, 0], traco: false });
+if (!civilian) { const g = G(quadril, 0, .06, 0); g.scale.z = .76; P(g, new T.TorusGeometry(.412, .045, 10, 48), C.corda, { r: [PI / 2, 0, 0] }); P(g, new T.TorusGeometry(.412, .02, 6, 48), C.cordaE, { p: [0, .035, 0], r: [PI / 2, 0, 0], traco: false });
   const no = G(quadril, -.2, .06, .33); P(no, ESF, C.corda, { s: [.075, .06, .06] }); for (const [x, c] of [[-.03, .5], [.04, .62]]) { P(no, cil(.026, .022, c), C.corda, { p: [x, -.02, .02], r: [.15, 0, x * 3] }); P(no, ESF_P, C.cordaE, { p: [x + x * c * .2, -.04 - c, .05], s: [.04, .06, .04], fino: true }); } }
 // bolsinha de couro atras, no cinto
-{ const b = G(quadril, .28, -.06, -.31); b.rotation.y = .6; P(b, new T.BoxGeometry(.24, .22, .1), C.couro, { }); P(b, new T.BoxGeometry(.25, .1, .11), C.couroE, { p: [0, .07, .005] }); P(b, ESF_P, C.ouro, { p: [0, .02, .06], s: [.025, .025, .015], fino: true }); }
+if (!civilian) { const b = G(quadril, .28, -.06, -.31); b.rotation.y = .6; P(b, new T.BoxGeometry(.24, .22, .1), C.couro, { }); P(b, new T.BoxGeometry(.25, .1, .11), C.couroE, { p: [0, .07, .005] }); P(b, ESF_P, C.ouro, { p: [0, .02, .06], s: [.025, .025, .015], fino: true }); }
 // faixa de couro atravessada no peito, com fivela
-{ const pts = [[.34, 2.02, .27], [.14, 1.55, .37], [-.11, 1.0, .34], [-.34, .45, .29], [-.43, .12, .06], [-.34, .3, -.27], [-.06, 1.05, -.34], [.22, 1.7, -.31], [.41, 2.0, -.09]]; P(tronco, tubo(pts, .045, 90, true, 6), C.couro, { s: [1, 1, 1] });
+if (!civilian) { const pts = [[.34, 2.02, .27], [.14, 1.55, .37], [-.11, 1.0, .34], [-.34, .45, .29], [-.43, .12, .06], [-.34, .3, -.27], [-.06, 1.05, -.34], [.22, 1.7, -.31], [.41, 2.0, -.09]]; P(tronco, tubo(pts, .045, 90, true, 6), C.couro, { s: [1, 1, 1] });
   P(tronco, new T.BoxGeometry(.13, .12, .04), C.ouro, { p: [.05, 1.37, .37], r: [-.12, 0, .5] }); P(tronco, new T.BoxGeometry(.08, .07, .05), C.couroE, { p: [.05, 1.37, .375], r: [-.12, 0, .5], traco: false }); }
 // capinha sobre os ombros com a ponta para a frente
 const pontaCapa = (x, z, r) => .30 * max(0, z / r) ** 3;
-{ const pts = [[.36, 2.22], [.55, 2.13], [.74, 1.96], [.87, 1.74], [.92, 1.56]].map(([r, y]) => new T.Vector2(r, y)), geo = new T.LatheGeometry(pts, 56), p = geo.attributes.position;
+if (!civilian) { const pts = [[.36, 2.22], [.55, 2.13], [.74, 1.96], [.87, 1.74], [.92, 1.56]].map(([r, y]) => new T.Vector2(r, y)), geo = new T.LatheGeometry(pts, 56), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = hypot(x, z) || 1, h = (2.22 - p.getY(i)) / .66; p.setY(i, p.getY(i) - pontaCapa(x, z, r) * h); } geo.computeVertexNormals();
   const capa = G(tronco); capa.scale.z = .86; P(capa, geo, C.capa, { dupla: true });
   const bainha = []; for (let k = 0; k <= 80; k++) { const f = k / 80 * 2 * PI, x = .9 * sin(f), z = .9 * cos(f); bainha.push(V(x, 1.62 - pontaCapa(x, z, .9) * .91, z)); } const curva = new T.CatmullRomCurve3(bainha, true); costura(capa, curva, 46, C.costura); }
@@ -104,11 +112,15 @@ if (hairstyle === 'hood') {
 // ---------- bracos: manga da tunica, faixas de pano no antebraco, maos de pele. A manga esquerda tem os tres rasgos da garra ----------
 const BR = [1, -1].map((s, i) => {
   const omb = G(tronco, s * .55, 1.86, 0); omb.rotation.order = 'ZXY'; P(omb, ESF, C.tunica, { s: [.2, .2, .2] });
-  P(omb, cil(.17, .145, 1.08), C.tunica);
-  if (i === 0) for (const [y, a] of [[-.32, .5], [-.5, .45], [-.68, .55]]) { const g = G(omb, s * .125, y, .08); g.rotation.set(0, s * .9, s * a); P(g, ESF_P, 0x3d2616, { s: [.1, .036, .02], traco: false, sombra: false }); P(g, ESF_P, C.pele, { s: [.085, .025, .022], traco: false, sombra: false }); P(g, ESF_P, C.sangue, { s: [.075, .009, .026], traco: false, sombra: false }); }
-  const cot = G(omb, 0, -1.08, 0); P(cot, ESF, C.tunica, { s: [.15, .15, .15] });
-  P(cot, cil(.14, .115, .86), C.pano); for (let k = 0; k < 6; k++) P(cot, new T.TorusGeometry(.135 - k * .004, .014, 5, 20), C.panoE, { p: [0, -.12 - k * .12, 0], r: [PI / 2 + .25, 0, 0], traco: false, sombra: false });
-  P(cot, new T.TorusGeometry(.12, .03, 6, 20), C.tunicaE, { p: [0, -.8, 0], r: [PI / 2, 0, 0], fino: true });
+  P(omb, cil(.17, .145, civilian ? .53 : 1.08), C.tunica);
+  if (civilian) P(omb, cil(.142, .14, .57), C.pele, { p: [0, -.51, 0] });
+  if (!civilian && i === 0) for (const [y, a] of [[-.32, .5], [-.5, .45], [-.68, .55]]) { const g = G(omb, s * .125, y, .08); g.rotation.set(0, s * .9, s * a); P(g, ESF_P, 0x3d2616, { s: [.1, .036, .02], traco: false, sombra: false }); P(g, ESF_P, C.pele, { s: [.085, .025, .022], traco: false, sombra: false }); P(g, ESF_P, C.sangue, { s: [.075, .009, .026], traco: false, sombra: false }); }
+  const cot = G(omb, 0, -1.08, 0); P(cot, ESF, civilian ? C.pele : C.tunica, { s: [.15, .15, .15] });
+  P(cot, cil(.14, .115, .86), civilian ? C.pele : C.pano);
+  if (!civilian) {
+    for (let k = 0; k < 6; k++) P(cot, new T.TorusGeometry(.135 - k * .004, .014, 5, 20), C.panoE, { p: [0, -.12 - k * .12, 0], r: [PI / 2 + .25, 0, 0], traco: false, sombra: false });
+    P(cot, new T.TorusGeometry(.12, .03, 6, 20), C.tunicaE, { p: [0, -.8, 0], r: [PI / 2, 0, 0], fino: true });
+  }
   const pun = G(cot, 0, -.86, 0); P(pun, ESF, C.pele, { p: [0, -.13, .01], s: [.145, .165, .12] }); P(pun, ESF_P, C.pele, { p: [-s * .12, -.08, .08], s: [.055, .08, .055], r: [.4, 0, s * .5], fino: true });
   for (let k = 0; k < 3; k++) P(pun, cil(.006, .006, .1, 4), C.peleS, { p: [(k - 1) * .05, -.2, .115], traco: false, sombra: false });
   return { omb, cot, pun, s };
@@ -118,8 +130,12 @@ const BR = [1, -1].map((s, i) => {
 const PE = [1, -1].map(s => {
   const coxa = G(quadril, s * .3, -.04, 0); coxa.rotation.order = 'ZXY'; P(coxa, ESF, C.calca, { s: [.22, .22, .22] }); P(coxa, cil(.21, .17, 1.3), C.calca);
   const joelho = G(coxa, 0, -1.3, 0); P(joelho, ESF, C.calca, { s: [.17, .17, .17] }); P(joelho, cil(.165, .145, .7), C.calca);
-  P(joelho, cil(.185, .165, .78), C.bota, { p: [0, -.55, 0] }); P(joelho, new T.TorusGeometry(.19, .05, 8, 24), C.botaL, { p: [0, -.56, 0], r: [PI / 2, 0, 0] });
-  P(joelho, new T.TorusGeometry(.172, .018, 6, 24), C.couroE, { p: [0, -.95, 0], r: [PI / 2 + .1, 0, 0], fino: true }); P(joelho, new T.BoxGeometry(.06, .05, .03), C.ouro, { p: [s * .09, -.95, .15], r: [0, s * .5, 0], fino: true });
+  if (civilian) {
+    P(joelho, cil(.154, .131, .65), C.calca, { p: [0, -.67, 0] });
+  } else {
+    P(joelho, cil(.185, .165, .78), C.bota, { p: [0, -.55, 0] }); P(joelho, new T.TorusGeometry(.19, .05, 8, 24), C.botaL, { p: [0, -.56, 0], r: [PI / 2, 0, 0] });
+    P(joelho, new T.TorusGeometry(.172, .018, 6, 24), C.couroE, { p: [0, -.95, 0], r: [PI / 2 + .1, 0, 0], fino: true }); P(joelho, new T.BoxGeometry(.06, .05, .03), C.ouro, { p: [s * .09, -.95, .15], r: [0, s * .5, 0], fino: true });
+  }
   const tornozelo = G(joelho, 0, -1.3, 0); P(tornozelo, ESF, C.bota, { s: [.175, .175, .175] }); P(tornozelo, ESF, C.bota, { p: [0, -.18, .14], s: [.19, .16, .32] }); P(tornozelo, ESF, C.botaL, { p: [0, -.16, .35], s: [.14, .1, .13], traco: false });
   P(tornozelo, ESF, C.sola, { p: [0, -.305, .13], s: [.195, .045, .34] });
   return { coxa, joelho, tornozelo, s, sola: [V(0, -.345, -.17), V(0, -.345, .43)] };
@@ -184,7 +200,7 @@ function adaga(clara) {
   return g;
 }
 // bainhas no cinto, uma de cada lado, com as adagas dentro
-const BAINHA = [1, -1].map(s => { const b = G(quadril, s * .55, .22, -.02); b.rotation.set(PI + .35, 0, s * .3); P(b, cil(.1, .055, .78, 14), C.couroE, { p: [.015, .1, 0], r: [PI, 0, 0], s: [1.75, 1, .55] }); for (const y of [.3, .62]) P(b, new T.TorusGeometry(.1, .014, 5, 16), C.couroL || C.couro, { p: [.015, y, 0], r: [PI / 2, 0, 0], s: [1.75, .55, 1], fino: true }); P(b, new T.TorusGeometry(.075, .02, 5, 14), C.ouro, { p: [0, .13, 0], r: [PI / 2, 0, 0], fino: true }); return b; });
+const BAINHA = [1, -1].map(s => { const b = G(quadril, s * .55, .22, -.02); if (civilian) return b; b.rotation.set(PI + .35, 0, s * .3); P(b, cil(.1, .055, .78, 14), C.couroE, { p: [.015, .1, 0], r: [PI, 0, 0], s: [1.75, 1, .55] }); for (const y of [.3, .62]) P(b, new T.TorusGeometry(.1, .014, 5, 16), C.couroL || C.couro, { p: [.015, y, 0], r: [PI / 2, 0, 0], s: [1.75, .55, 1], fino: true }); P(b, new T.TorusGeometry(.075, .02, 5, 14), C.ouro, { p: [0, .13, 0], r: [PI / 2, 0, 0], fino: true }); return b; });
 const ADAGA = [adaga(false), adaga(true)]; ADAGA.forEach((a, i) => BAINHA[i].add(a));
 const originalBlade=ADAGA[0].children.slice();
 const rusty=G(ADAGA[0]);
@@ -244,7 +260,11 @@ function aplica(p) {
   PE.forEach((L, i) => { const k = i ? 'D' : 'E'; L.coxa.rotation.set(-p['coxa' + k], 0, L.s * p['cabre' + k]); L.joelho.rotation.x = p['joelho' + k]; L.tornozelo.rotation.x = p['coxa' + k] - p['joelho' + k] - p.qLean + p['pe' + k]; });
   BR.forEach((B, i) => { const k = i ? 'D' : 'E'; B.omb.rotation.set(-p['omb' + k], B.s * p['ogira' + k], B.s * p['oabre' + k]); B.cot.rotation.x = -p['cot' + k]; B.pun.rotation.x = p['pun' + k]; });
   // as abas da saia seguem a coxa que vai mais longe
-  const fr = max(p.coxaE, p.coxaD, 0), tr = max(-p.coxaE, -p.coxaD, 0); ABAS[0].rotation.x = -fr * .85 - p.qLean; ABAS[2].rotation.x = tr * .8; ABAS[1].rotation.z = p.cabreE * .8; ABAS[3].rotation.z = -p.cabreD * .8;
+  if (!civilian) {
+    const fr = max(p.coxaE, p.coxaD, 0), tr = max(-p.coxaE, -p.coxaD, 0);
+    ABAS[0].rotation.x = -fr * .85 - p.qLean; ABAS[2].rotation.x = tr * .8;
+    ABAS[1].rotation.z = p.cabreE * .8; ABAS[3].rotation.z = -p.cabreD * .8;
+  }
   cena.updateWorldMatrix(true, false);
   espacoDoModelo.copy(cena.matrixWorld).invert();
   raiz.position.set(0, 0, p.avanca); raiz.updateMatrixWorld(true);
@@ -299,5 +319,6 @@ function update(dt, nextAction) {
   piscar -= dt; const fecha = piscar < .12 ? 1 - abs(piscar - .06) / .06 : 0; OLHOS.forEach(o => o.scale.y = .088 * (1 - .92 * lim(fecha))); if (piscar < 0) piscar = 2.2 + Math.random() * 2.5;
 }
 aplica(NEUTRA);
-return {update,showEquipment};
+if (civilian) showEquipment('none');
+return {group: raiz, update, showEquipment};
 }

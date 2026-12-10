@@ -1,5 +1,7 @@
 import * as T from './three/three.module.js';
 import { createLucas } from './lucas-model.js';
+import { criarCacadores, criarCorvo, criarFregueses } from './brasa-elenco-adaptado.js';
+import { criarFerreiro, criarGuardiao } from './brasa-modelos-serie.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -211,29 +213,30 @@ const PHASES = [
     chapterLabel: 'Fase 1 de 3 · Episódio 02',
     zoneTitle: 'Floresta de Cinzas',
     startCheckpoint: 'Entrada na Floresta',
-    startWorld: 'floresta',
+    startWorld: 'quarto',
     startPos: { x: 0, z: 3.4, yaw: Math.PI },
     steps: [
       {
         id: 'ep2_intro_classe',
         type: 'sequence',
-        world: 'floresta',
+        world: 'quarto',
         cmd: 'story',
         freezeGray: true,
         cut: 'c00-classe',
         cutTag: 'Episódio 02 · Despertar',
         cutTitle: 'Classe Assassino (Nível 1)',
-        cutCopy: 'Lucas desperta dentro de Brasa como Assassino Nível 1. Inventário inicial: 0/12 espaços.',
+        cutCopy: 'A cápsula lê a vida de Lucas. Ele desperta em Brasa como Assassino, nível 1. Inventário inicial: 0/12 espaços.',
         shot: 'Plano Médio · Dentro da Cápsula',
-        objective: 'Leia o despertar de Lucas e avance [Enter].',
+        objective: 'Acompanhe Lucas enquanto a cápsula é ativada.',
         pos: [
           { role: 'lucas', text: 'Centro: Lucas (Nv 1)' },
           { role: 'info', text: 'Inventário: 0/12' },
         ],
         choreography: {
-          duration: 0.75,
+          duration: 3.5,
+          kind: 'capsula',
           pose: 'olhar',
-          camOffset: [4.2, 2.5, 5.4],
+          camOffset: [3.3, 2.7, 8],
           lookOffset: [0, 2.2, 0],
         },
       },
@@ -241,6 +244,7 @@ const PHASES = [
         id: 'ep2_status',
         type: 'sequence',
         world: 'floresta',
+        startPos: {x:0,z:3.4,yaw:Math.PI},
         cmd: 'story',
         freezeGray: true,
         cut: 'c02-status',
@@ -567,7 +571,9 @@ const PHASES = [
         choreography: {
           duration: 0.9,
           pose: 'parado',
-          camOffset: [-3.5, 2.3, 4.2],
+          camOffset: [.35, 1.6, 8],
+          lookOffset: [1.1, 2.1, -.25],
+          portraitReach: 2.1,
           onStart() {
             sfx.ok();
           },
@@ -611,13 +617,13 @@ const PHASES = [
           { role: 'dagger', text: 'Pedestal: Brasa Viva' },
         ],
         choreography: {
-          duration: 1.2,
+          duration: 2.15,
           pose: 'furtivo',
-          camOffset: [3.4, 2.0, 4.2],
-          lookOffset: [0, 2.4, -1.6],
+          camOffset: [.15, 2.2, 9.4],
+          lookOffset: [1.3, 2.6, -1.7],
+          portraitReach: 2.1,
           onStart(ctx) {
             ctx.hideProp('brasaCore');
-            ctx.wakeGiant();
             ctx.addInventory('brasa_viva', 1);
             ctx.spawnBurst({ x: 0, y: 1.4, z: -10.5 }, 0xff7b38);
             sfx.loot();
@@ -724,7 +730,9 @@ const PHASES = [
         choreography: {
           duration: 1.55,
           pose: 'sacar',
-          camOffset: [-3.4, 2.3, 4.0],
+          camOffset: [.4, 1.65, 8],
+          lookOffset: [1.15, 2.1, -.4],
+          portraitReach: 2.1,
           onStart(ctx) {
             ctx.consumeItem('adaga_enferrujada', 1);
             ctx.consumeItem('brasa_viva', 1);
@@ -963,6 +971,8 @@ const PHASES = [
           },
           onMid(ctx) {
             ctx.spawnBurst({ x: 0, y: 1.8, z: -9.8 }, 0xc58cff);
+          },
+          onEnd(ctx) {
             ctx.hideProp('corvo');
             ctx.showProp('corvoLoot');
           },
@@ -999,7 +1009,8 @@ const PHASES = [
       {
         id: 'ep4_walk_board',
         type: 'walk',
-        world: 'corvo',
+        world: 'perseguicao',
+        startPos: {x:0,z:3.4,yaw:Math.PI},
         targetPos: { x: 0, z: -16.8 },
         reach: 2.5,
         cut: 'c24-procurado',
@@ -1016,7 +1027,7 @@ const PHASES = [
       {
         id: 'ep4_wanted_poster',
         type: 'sequence',
-        world: 'corvo',
+        world: 'perseguicao',
         cmd: 'story',
         freezeGray: true,
         cut: 'c24-procurado',
@@ -1038,7 +1049,7 @@ const PHASES = [
       {
         id: 'ep4_three_guilds',
         type: 'sequence',
-        world: 'corvo',
+        world: 'perseguicao',
         cmd: 'story',
         freezeGray: true,
         cut: 'c25-tres-guildas',
@@ -1048,15 +1059,18 @@ const PHASES = [
         shot: 'Plano Geral · Três Estandartes',
         objective: 'Avance [Enter] para concluir os episódios 2–4.',
         pos: [
-          { role: 'lucas', text: 'Centro: Lucas (Nv 4)' },
+          { role: 'lucas', text: 'Centro: Lucas (Nv 3)' },
           { role: 'enemy', danger: true, text: 'Cerco: 3 Guildas' },
         ],
         choreography: {
-          duration: 1.0,
-          pose: 'ninja',
-          camOffset: [6.0, 3.8, 8.8],
+          duration: 2.0,
+          pose: 'olhar',
+          camOffset: [1.1, 2.25, 10.5],
+          lookOffset: [2.0, 2.0, -2.0],
+          portraitReach: 2.5,
           onStart(ctx) {
-
+            ctx.nudgeLucas(-2.6, 0, -15.1, Math.PI * .8);
+            ctx.showProp('hunters');
             sfx.xp();
           },
         },
@@ -1113,6 +1127,7 @@ let scene = null;
 let camera = null;
 let pivot = null;
 let lucas = null;
+let civilianLucas = null;
 let world = null;
 let yaw = Math.PI;
 let requestId = 0;
@@ -1311,6 +1326,11 @@ function makeTrailTextures(palette) {
 // ---------- Procedural 2.5D Scenarios (matching index_32f93846.html look) ----------
 function buildWorld(worldId) {
   const palettes = {
+    quarto: {
+      sky: [[0,'#120b22'],[.55,'#302141'],[1,'#42304b']],
+      fogColor:0x281a37,fogNear:15,fogFar:38,grassBase:'#433042',
+      dirtBed:'#493849',mortar:'#322739',stones:['#4b394e'],glow:0xffa65e,
+    },
     floresta: {
       sky: [[0,'#101e1b'],[.36,'#294b43'],[.67,'#73836a'],[1,'#293c34']],
       fogColor: 0x466354,
@@ -1374,7 +1394,7 @@ function buildWorld(worldId) {
     },
   };
 
-  const pal = palettes[worldId] || palettes.floresta;
+  const pal = palettes[worldId === 'perseguicao' ? 'vila' : worldId] || palettes.floresta;
   const skyTex = makeSkyTexture(pal.sky);
   const { grassTex, roadTex } = makeTrailTextures(pal);
 
@@ -1434,6 +1454,7 @@ function buildWorld(worldId) {
 
   const props = {};
   const animated = [];
+  const cast = {};
 
   // Stylized tufts & ember buds along the cobblestone road edge (like index_32f93846.html)
   if (worldId === 'floresta' || worldId === 'corvo') {
@@ -1507,7 +1528,7 @@ function buildWorld(worldId) {
     branch.rotation.z = -1.38;
     occluders.push(addStatic('sphere', 0x456e3f, [-4.3,10.1,-15], [2.7,2.2,2.5]));
     occluders.push(addStatic('sphere', 0x58854b, [-4,4.8,-15.5], [.83,.48,.68]));
-  } else if (worldId === 'vila' || worldId === 'forja') {
+  } else if (['vila','forja','perseguicao'].includes(worldId)) {
     for (let i = 0; i < 10; i++) {
       const side = i % 2 ? 1 : -1;
       const z = 4 - Math.floor(i / 2) * 6;
@@ -1625,7 +1646,42 @@ function buildWorld(worldId) {
     bursts.push({ mesh: bm, vel: new T.Vector3(), life: 0 });
   }
 
-  if (worldId === 'floresta') {
+  if (worldId === 'quarto') {
+    roadMesh.visible=false;
+    addStatic('box',0x3f2d4d,[0,3,-4.5],[15,6, .3]);
+    addStatic('box',0x382942,[-7,3,1],[.3,6,11]);
+    addStatic('box',0x453449,[7,3,1],[.3,6,11]);
+    addStatic('box',0x20253f,[-2.85,3.55,-4.31],[5.2,2.83,.13]);
+    addStatic('box',0x66526d,[-2.85,3.55,-4.20],[.13,2.83,.14]);
+    addStatic('box',0x66526d,[-2.85,3.55,-4.20],[5.2,.13,.14]);
+    addStatic('sphere',0xe7d7b0,[-4.21,4.38,-4.20],[.44,.44,.06],true);
+    addStatic('box',0x9a6547,[-2.85,5.12,-3.99],[6.3,.08,.12]);
+    for (const side of [-1,1]) {
+      for (let i = 0; i < 6; i++) {
+        const x = -2.85 + side * (2.1 + i * .17);
+        addStatic('box', i % 2 ? 0x692d3e : 0x803244, [x,3.13,-3.91], [.19,3.9,.22]);
+      }
+    }
+    addStatic('box',0x78505d,[4,.5,-2.6],[4.4,1,2]);
+    addStatic('box',0xd1b4a0,[4,1.06,-2.6],[4.3,.26,1.95]);
+    addStatic('box',0x957080,[5.43,1.29,-2.6],[.88,.22,1.43]);
+    addStatic('sphere',0x6f3347,[0,.038,-.7],[3.25,.035,1.86]);
+    const pod = makePropGroup('capsula',0,-.7);
+    pod.part('sphere',0x463047,[0,.83,0],[2.15,.78,1.17]);
+    pod.part('sphere',0x211729,[0,1.06,0],[1.9,.47,1.03]);
+    pod.part('sphere',0xbc5447,[0,1.11,.02],[1.56,.14,.73]);
+    for (const side of [-1,1]) {
+      pod.part('box',0xce5740,[side*1.5,.4,.84],[.54,.2,.17],true);
+      pod.part('box',0xf7a358,[side*1.28,1.05,.89],[.82,.08,.1],true);
+    }
+    const lid = new T.Group();
+    lid.position.set(0,1.2,-.64);
+    lid.add(pod.part('sphere',0x776390,[0,.28,.55],[2.02,.56,1.04]));
+    lid.add(pod.part('box',0xff8d54,[0,.02,1.4],[3.4,.08,.12],true));
+    pod.group.add(lid);
+    props.podLid=lid;
+    pod.group.add(new T.PointLight(0xff7343,21,8));
+  } else if (worldId === 'floresta') {
     const chest = makePropGroup('chest', 0, -6.5, true);
     chest.part('box', 0x775035, [0, 0.42, 0], [1.3, 0.78, 1.04]);
     const lid = new T.Group();
@@ -1663,9 +1719,20 @@ function buildWorld(worldId) {
     }
     wolf.part('cone', 0x565c69, [0, 1.39, -1.64], [0.4, 1.42, 0.4]).rotation.x = -1.05;
 
+    for (const side of [-1,1]) {
+      for (let stripe=0;stripe<5;stripe++) {
+        const mane = wolf.part('cone',stripe%2?0x707980:0x4d555f,
+          [side*(.47+stripe*.055),1.75-stripe*.09,1.01-stripe*.12],[.22,.59,.25]);
+        mane.rotation.z=side*(.33+stripe*.07);
+        mane.rotation.x=.8;
+      }
+    }
     const loot = makePropGroup('wolfLoot', 0, -15.5, false);
-    const lOrb = loot.part('crystal', 0xff9b4a, [0, 1.0, 0], [0.35, 0.55, 0.35], true);
-    animated.push(lOrb);
+    for (const side of [-1,1]) {
+      const fang = loot.part('cone',0xffe7b8,[side*.25,.77,0],[.11,.43,.13],true);
+      fang.rotation.z=side*.3;
+      animated.push(fang);
+    }
   } else if (worldId === 'vila') {
     const gate = makePropGroup('gate', 0, .6);
     for (const side of [-1, 1]) {
@@ -1681,20 +1748,14 @@ function buildWorld(worldId) {
       gate.group.add(hinge);
     }
     gate.part('box', 0x5e5463, [0,4.2,0], [7.4,.8,1.4]);
-    const smith = makePropGroup('smith', 0, -12.8, true);
-    smith.part('box', 0x432b2d, [0, 0.55, 0], [1.4, 1.0, 1.0]);
-    smith.part('box', 0xff8c42, [0, 1.15, 0], [0.8, 0.35, 0.6], true);
-    const orb = smith.part('sphere', 0xffc56e, [0, 2.0, 0], [0.32, 0.32, 0.32], true);
-    animated.push(orb);
+    const guests = makePropGroup('tavernGuests', -3.8, -6.4);
+    guests.group.rotation.y = .65;
+    cast.guests = criarFregueses(T, guests.group);
+    const smith = makePropGroup('smith', 2.3, -12.8);
+    cast.smith = criarFerreiro(T, smith.group);
   } else if (worldId === 'mina') {
-    const giant = makePropGroup('giant', 0, -13.4, true);
-    giant.part('rock', 0x4b445e, [0, 1.7, 0], [2.4, 2.4, 1.8]);
-    giant.part('rock', 0x5b5272, [0, 3.6, 0.3], [1.2, 1.2, 1.1]);
-    giant.part('rock', 0x4b445e, [-2.5, 2.0, 0.2], [0.9, 2.1, 0.9]);
-    giant.part('rock', 0x4b445e, [2.5, 2.0, 0.2], [0.9, 2.1, 0.9]);
-    const eyeL = giant.part('sphere', 0x3b354b, [-0.45, 3.8, 1.25], [0.22, 0.14, 0.15], true);
-    const eyeR = giant.part('sphere', 0x3b354b, [0.45, 3.8, 1.25], [0.22, 0.14, 0.15], true);
-    props.giantEyes = [eyeL, eyeR];
+    const giant = makePropGroup('giant', 2.2, -13.4);
+    cast.guardian = criarGuardiao(T, giant.group);
 
     const brasa = makePropGroup('brasaCore', 0, -10.5, true);
     brasa.part('rock', 0x3f3952, [0, 0.45, 0], [0.9, 0.9, 0.9]);
@@ -1706,6 +1767,8 @@ function buildWorld(worldId) {
     anvil.part('box', 0x2e2932, [0, 1.05, 0], [1.1, 0.35, 0.6]);
     const gem = anvil.part('crystal', 0xff9f45, [0, 1.65, 0], [0.35, 0.5, 0.35], true);
     animated.push(gem);
+    const smith = makePropGroup('smith', 2.35, -11.65);
+    cast.smith = criarFerreiro(T, smith.group);
 
     const dummies = makePropGroup('dummies', 0, -16.0, true);
     for (const sx of [-1.45, 1.45]) {
@@ -1715,16 +1778,14 @@ function buildWorld(worldId) {
     }
   } else if (worldId === 'corvo') {
     const corvo = makePropGroup('corvo', 0, -9.8, true);
-    corvo.part('cone', 0x17111c, [0, 1.35, 0], [0.95, 2.7, 0.95]);
-    corvo.part('sphere', 0x140e18, [0, 2.65, 0], [0.42, 0.46, 0.42]);
-    corvo.part('sphere', 0xdf82ff, [-0.15, 2.68, 0.36], [0.08, 0.05, 0.08], true);
-    corvo.part('sphere', 0xdf82ff, [0.15, 2.68, 0.36], [0.08, 0.05, 0.08], true);
+    cast.corvo = criarCorvo(T, corvo.group);
 
     const cLoot = makePropGroup('corvoLoot', 0, -10.2, false);
     const feather = cLoot.part('box', 0xd69cff, [0, 1.0, 0], [0.14, 0.65, 0.06], true);
     animated.push(feather);
 
-    const board = makePropGroup('board', 0, -17.2, true);
+  } else if (worldId === 'perseguicao') {
+    const board = makePropGroup('board', -2.8, -18.1, true);
     board.part('trunk', 0x5c3e2c, [-1.2, 1.1, 0], [0.16, 2.2, 0.16]);
     board.part('trunk', 0x5c3e2c, [1.2, 1.1, 0], [0.16, 2.2, 0.16]);
     board.part('box', 0x875f44, [0, 1.55, 0], [2.7, 1.35, 0.14]);
@@ -1732,6 +1793,8 @@ function buildWorld(worldId) {
     board.part('box', 0xd94343, [-2.7, 2.2, -1.8], [0.75, 2.4, 0.12], true);
     board.part('box', 0x45b8e8, [0, 2.4, -2.2], [0.85, 2.6, 0.12], true);
     board.part('box', 0xf2ad5c, [2.7, 2.2, -1.8], [0.75, 2.4, 0.12], true);
+    const hunters = makePropGroup('hunters', 1.0, -19.5, false);
+    cast.hunters = criarCacadores(T, hunters.group);
   }
 
   // The frame sits beyond the walkable geometry and moves with the game camera.
@@ -1757,6 +1820,7 @@ function buildWorld(worldId) {
     group,
     ring,
     props,
+    cast,
     animated,
     occluders,
     thrownDagger,
@@ -1767,6 +1831,7 @@ function buildWorld(worldId) {
     fogNear: pal.fogNear,
     fogFar: pal.fogFar,
     dispose() {
+      for (const actor of Object.values(cast)) actor.dispose();
       if (backdrop) for (const resource of Object.values(backdrop)) resource.dispose();
       for (const texture of forestTextures) texture.dispose();
       skyTex.dispose();
@@ -1793,6 +1858,10 @@ function loadWorld(worldId, force = false) {
   }
   world = buildWorld(worldId);
   scene.add(world.group);
+  const inBedroom = worldId === 'quarto';
+  if (inBedroom && !civilianLucas) civilianLucas = createLucas(T, pivot, { outfit: 'civilian' });
+  lucas.group.visible = !inBedroom;
+  if (civilianLucas) civilianLucas.group.visible = inBedroom;
   scene.background = world.skyTex;
   scene.fog = new T.Fog(world.fogColor, world.fogNear, world.fogFar);
   state.currentWorld = worldId;
@@ -2006,11 +2075,6 @@ function buildContextHelpers() {
     hideEmbeddedDagger() {
       if (world?.thrownDagger) world.thrownDagger.visible = false;
     },
-    wakeGiant() {
-      if (world?.props.giantEyes) {
-        world.props.giantEyes.forEach((eye) => eye.material.color.setHex(0xff5238));
-      }
-    },
     spawnBurst,
   };
 }
@@ -2156,6 +2220,7 @@ function enterPhase(index) {
 
 function enterStep(idx) {
   clearFieldSkills();
+  pivot.rotation.z = 0;
   const phase = currentPhase();
   if (!phase || idx >= phase.steps.length) {
     openXpScreen(phase);
@@ -2407,6 +2472,20 @@ function stepChoreography(dt) {
     if (typeof ch.onMid === 'function') ch.onMid(ctx);
   }
 
+  if (ch.kind === 'capsula') {
+    const open = T.MathUtils.smoothstep(t, .04, .34);
+    const walk = T.MathUtils.smoothstep(t, .25, .55);
+    const climb = T.MathUtils.smoothstep(t, .51, .74);
+    const close = T.MathUtils.smoothstep(t, .74, .94);
+    world.props.podLid.rotation.x = -1.35 * (open - close);
+    pivot.position.set(-1.73 * climb, 1.03 * climb, T.MathUtils.lerp(3.35, 1.23, walk) - 1.91 * climb);
+    pivot.rotation.z = Math.PI / 2 * climb;
+    if (t > .94 && !c.throwFired) {
+      c.throwFired = true;
+      spawnBurst({ x: 0, y: 1.35, z: -.7 }, 0xff9a64);
+    }
+    return t > .25 && t < .6 ? 'andando' : 'olhar';
+  }
   if (ch.kind === 'chestReveal') {
     world.props.chestLid.rotation.x = -1.68 * T.MathUtils.smoothstep(t,.08,.44);
     const dagger = world.props.chestReveal;
@@ -2672,7 +2751,8 @@ function updateCamera(dt) {
         pivot.position.z + c.ch.lookOffset[2]
       );
     }
-    desiredPos.set(desiredAim.x + ox, desiredAim.y + oy, desiredAim.z + oz);
+    const portraitReach = portrait ? c.ch.portraitReach ?? 0 : 0;
+    desiredPos.set(desiredAim.x + ox, desiredAim.y + oy, desiredAim.z + oz + portraitReach);
   } else {
     let ox = 1.0,
       oy = 6.2,
@@ -2718,6 +2798,39 @@ function clearCameraPath() {
     for (const hit of sightLine.intersectObjects(trees,false)) hit.object.visible=false;
   }
 }
+const corvoActions = {
+  ep4_corvo_dedos: 'catch',
+  ep4_corvo_dodge: 'strike',
+  ep4_corvo_mark: 'dodge',
+  ep4_corvo_strike: 'vanish',
+};
+
+function updateCast(dt) {
+  const step = currentStep()?.id;
+  const acting = state.mode === 'PLAY_ACTION';
+  const { cast, props } = world;
+  const idleTime = reducedMotion.matches ? 0 : dt;
+
+  cast.guests?.update(idleTime);
+  if (cast.smith) {
+    let action = 'idle';
+    if (acting && step === 'ep3_talk_smith') action = 'talk';
+    if (acting && step === 'ep3_forge_twins') action = 'forge';
+    if (props.anvil) props.anvil.visible = action !== 'forge';
+    cast.smith.update(action === 'idle' ? idleTime : dt, action, camera);
+  }
+  if (cast.guardian) {
+    const action = props.brasaCore.visible ? 'sleep' :
+      step === 'ep3_grab_ember' ? 'wake' : acting ? 'attack' : 'idle';
+    cast.guardian.update(action === 'sleep' || action === 'idle' ? idleTime : dt, action, camera);
+  }
+  if (cast.corvo && props.corvo.visible) {
+    const action = acting ? corvoActions[step] || 'idle' : 'idle';
+    cast.corvo.update(action === 'idle' ? idleTime : dt, action);
+  }
+  if (cast.hunters && props.hunters.visible) cast.hunters.update(dt, 'approach');
+}
+
 function tick(rawDt) {
   const dt = state.slowMo ? rawDt * 0.32 : rawDt;
   elapsed += dt;
@@ -2791,14 +2904,17 @@ function tick(rawDt) {
     const nearby = step?.targetPos && Math.hypot(pivot.position.x-step.targetPos.x,pivot.position.z-step.targetPos.z) <= (step.reach || 2.5);
     ui.cmdInteract.hidden = !nearby;
     ui.cmdInteract.classList.toggle('in-reach', Boolean(nearby));
-    pose = advanceFieldSkill(dt) || (moving ? 'andando' : 'parado');
+    const walkingPose=state.currentWorld==='mina' && currentStep()?.id==='ep3_walk_mine'?'furtivo':'andando';
+    pose = advanceFieldSkill(dt) || (moving ? walkingPose : 'parado');
   }
 
   const turn = Math.atan2(Math.sin(yaw - pivot.rotation.y), Math.cos(yaw - pivot.rotation.y));
   pivot.rotation.y += turn * (dt ? Math.min(1, dt * 15) : 1);
 
-  lucas.update(state.freezeGray ? 0 : dt, pose);
+  const visibleLucas = state.currentWorld === 'quarto' ? civilianLucas : lucas;
+  visibleLucas.update(state.freezeGray ? 0 : dt, pose);
   updateCamera(rawDt);
+  if (world) updateCast(dt);
   clearCameraPath();
   renderer.render(scene, camera);
 }
