@@ -526,3 +526,12 @@ body {transition: background-color .6s}
 #cmd-interact,#cmd-dodge,#adventure-action {position:absolute;bottom:calc(100% + .4rem);left:50%;transform:translateX(-50%);white-space:nowrap}
 @media(pointer:coarse){#adventure-joystick {margin-bottom:3.4rem}}
 @media(max-width:520px){.adv-action-deck {width:max-content}.adv-action-deck button kbd {display:none}}
+.outfit-access {margin:-.25rem 0 .2rem;color:var(--muted);font-size:.83rem;line-height:1.45}
+#adventure-stage #adventure-inv-toggle {left:max(.8rem,env(safe-area-inset-left));right:auto}
+#adventure-stage #adventure-pause {right:calc(max(.8rem,env(safe-area-inset-right)) + 3.3rem)}
+#adventure-fullscreen {position:absolute;z-index:12;right:max(.8rem,env(safe-area-inset-right));top:max(.8rem,env(safe-area-inset-top));display:grid;place-items:center;width:46px;height:46px;padding:0;font-size:1.55rem;line-height:1;background:#22161df0;border:1px solid #df9d5d;color:#ffd094}
+#adventure-stage:fullscreen,#adventure-stage.adventure-expanded {width:100%;height:100%;height:100dvh;min-height:0;max-height:none;background-color:#18121a}
+#adventure-stage.adventure-expanded {position:fixed;z-index:1000;inset:0}
+.adventure-expanded-page {overflow:hidden}
+#adventure-stage:fullscreen .adventure-controls,#adventure-stage.adventure-expanded .adventure-controls {bottom:max(.8rem,env(safe-area-inset-bottom))}
+#adventure-stage:fullscreen #adventure-inv-toggle,#adventure-stage.adventure-expanded #adventure-inv-toggle,#adventure-stage:fullscreen #adventure-pause,#adventure-stage.adventure-expanded #adventure-pause {top:max(.8rem,env(safe-area-inset-top))}

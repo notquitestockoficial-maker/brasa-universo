@@ -116,6 +116,8 @@ const CMD_KEYS = {
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const MAX_SLOTS = 12;
+const FOREST_BRANCH = new T.Vector3(-2.13, 3.28, -14.96);
+const FOREST_LANDING = new T.Vector3(.52, 0, -15.8);
 
 // ---------- Audio Synth ----------
 let audioCtx = null;
@@ -363,32 +365,29 @@ const PHASES = [
         },
       },
       {
-        id: 'ep2_wolf_jump_throw',
+        id: 'ep2_wolf_throw',
         type: 'sequence',
         world: 'floresta',
-        cmd: 'jump',
+        cmd: 'attack',
+        commandLabel: 'Arremessar adaga',
         freezeGray: true,
         dangerTime: 6.5,
         damage: 35,
         cut: 'c06-marca-pulo',
         cutTag: 'Plano Sequência · Galho',
-        cutTitle: 'Pular pro galho e arremessar a faca!',
-        cutCopy: 'Pressione Pular [Espaço] — a câmera acompanha Lucas saltando no galho e jogando a adaga no Lobo!',
-        shot: 'Câmera Dinâmica · Galho Alto',
-        objective: 'Pressione Pular [Espaço] para saltar ao galho e arremessar!',
+        cutTitle: 'A adaga marca o galho',
+        cutCopy: 'Lucas mira no galho acima da trilha e arremessa a adaga.',
+        shot: 'Contraplano · Da trilha ao galho',
+        objective: 'Pressione J para arremessar a adaga no galho.',
         pos: [
-          { role: 'lucas', text: 'Esquerda: Galho (Salto)' },
-          { role: 'enemy', text: 'Direita: Lobo Abaixo' },
+          { role: 'lucas', text: 'Trilha: Lucas' },
+          { role: 'dagger', text: 'Alto: galho marcado' },
         ],
         choreography: {
-          duration: 2.65,
-          kind: 'branchJumpThrow',
-          successCut: 'c06-marca-pulo',
-          onStart() {
-            sfx.jump();
-          },
+          duration: 1.7,
+          kind: 'branchThrow',
         },
-        checkpointAfter: 'Lobo c/ Adaga Cravada',
+        checkpointAfter: 'Adaga cravada no galho',
       },
       {
         id: 'ep2_wolf_mark',
@@ -400,29 +399,25 @@ const PHASES = [
         damage: 35,
         cut: 'c07-dano-sem-adaga',
         cutTag: 'Descoberta · Marca de Brasa',
-        cutTitle: 'Ir para a Adaga Cravada!',
-        cutCopy: 'A adaga ficou cravada nas costas do Lobo! Pressione Ir p/ Adaga [E] para se teleportar até ela.',
-        shot: 'Plano Detalhe · Brilho da Adaga',
-        objective: 'Use Ir p/ Adaga [E] para teleportar direto ao Lobo!',
+        cutTitle: 'Marca de Brasa',
+        cutCopy: 'A Marca de Brasa leva Lucas ao ponto onde a adaga ficou cravada.',
+        shot: 'Plano Detalhe · Brilho no galho',
+        objective: 'Pressione E para se teleportar até a adaga.',
         pos: [
-          { role: 'lucas', text: 'Alto do Galho: Lucas (Sem arma)' },
-          { role: 'dagger', text: 'Centro: Adaga Cravada no Lobo' },
+          { role: 'lucas', text: 'Trilha: Lucas sem a arma' },
+          { role: 'dagger', text: 'Galho: adaga cravada' },
         ],
         choreography: {
           duration: 1.25,
-          kind: 'markTeleport',
-          successCut: 'c08-teleporte-adaga',
-          camOffset: [4.6, 2.4, 3.8],
-          lookOffset: [0.2, 1.5, -1.0],
+          kind: 'branchTeleport',
           onStart(ctx) {
             ctx.spawnBurst(ctx.lucasPos(), 0xc58cff);
             ctx.addAbility('Marca de Brasa (Ir p/ Adaga)');
             sfx.mark();
           },
           onMid(ctx) {
-            const dagger = world.thrownDagger.visible ? world.thrownDagger : null;
-            const landing = dagger?.getWorldPosition(new T.Vector3());
-            ctx.nudgeLucas(landing ? landing.x + .42 : .42, 0, landing ? landing.z + .7 : -15.4, Math.PI);
+            const landing = world.thrownDagger.position;
+            ctx.nudgeLucas(landing.x, FOREST_BRANCH.y - .1, landing.z, Math.PI * .62);
             ctx.hideEmbeddedDagger();
             ctx.setEquipment('rusty');
             ctx.spawnBurst(ctx.lucasPos(), 0xff9a44);
@@ -433,31 +428,29 @@ const PHASES = [
         id: 'ep2_wolf_finish',
         type: 'sequence',
         world: 'floresta',
-        cmd: 'attack',
+        cmd: 'jump',
+        commandLabel: 'Pular e atacar',
         freezeGray: true,
         dangerTime: 5.5,
         damage: 40,
         cut: 'c08-teleporte-adaga',
         cutTag: 'Clímax · Episódio 02',
-        cutTitle: 'Golpe Final no Lobo de Cinzas',
-        cutCopy: 'Lucas apareceu bem atrás do Lobo! Pressione Atacar [J] para finalizar com a Adaga.',
-        shot: 'Plano Sequência · Corte em Brasas',
-        objective: 'Pressione Atacar [J] para derrotar o lobo!',
+        cutTitle: 'Salto sobre o Lobo de Cinzas',
+        cutCopy: 'Do alto do galho, Lucas salta e desce com a adaga em direção ao lobo.',
+        shot: 'Plano sequência · Salto e golpe',
+        objective: 'Pressione Espaço para saltar do galho e golpear o lobo.',
         pos: [
-          { role: 'lucas', text: 'Centro: Lucas (Teleporte)' },
-          { role: 'enemy', danger: true, text: 'Frente: Lobo Ferido' },
+          { role: 'lucas', text: 'Alto: Lucas no galho' },
+          { role: 'enemy', danger: true, text: 'Clareira: Lobo de Cinzas' },
         ],
         choreography: {
-          duration: 1.45,
-          pose: 'golpe',
-          successCut: 'c09-lobo-morte',
-          camOffset: [-3.8, 2.1, 4.2],
-          lookOffset: [0, 1.7, -0.5],
+          duration: 1.8,
+          kind: 'branchStrike',
           onStart() {
-            sfx.slash();
+            sfx.jump();
           },
-          onMid(ctx) {
-            ctx.spawnBurst({ x: 0, y: 1.5, z: -15.0 }, 0xff7b38);
+          onEnd(ctx) {
+            ctx.spawnBurst({ x: 0, y: 1.2, z: -17.2 }, 0xf7a152);
             ctx.hideProp('wolf');
             ctx.showProp('wolfLoot');
           },
@@ -1254,12 +1247,27 @@ function makeTrailTextures(palette) {
   const x0 = W / 2 - 2.1 * u;
   const x1 = W / 2 + 2.1 * u;
   g.fillStyle = palette.dirtBed;
-  g.fillRect(x0 - 8, 0, x1 - x0 + 16, H);
+  if (!palette.forestTrail) g.fillRect(x0 - 8, 0, x1 - x0 + 16, H);
 
   if (palette.forestTrail) {
-    for (let i=0;i<3800;i++) {
-      g.fillStyle=i%3===0?'#34281b55':'#ac8b5866';
-      g.fillRect(x0+rnd()*(x1-x0),rnd()*H,1+rnd()*5,1+rnd()*3);
+    const edge = x => Math.sin(x / H * Math.PI * 2) * 7 + Math.sin(x / H * Math.PI * 6) * 4;
+    for (let y=0;y<H;y++) {
+      const center = W*.5 + edge(y);
+      const tint = g.createLinearGradient(center-83,0,center+83,0);
+      tint.addColorStop(0,'#49342100');
+      tint.addColorStop(.15,'#563921');
+      tint.addColorStop(.36,palette.dirtBed);
+      tint.addColorStop(.72,'#775536');
+      tint.addColorStop(.88,'#543e29');
+      tint.addColorStop(1,'#49342100');
+      g.fillStyle=tint;
+      g.fillRect(center-83,y,166,1);
+    }
+    for (let i=0;i<3900;i++) {
+      const row=rnd()*H;
+      const x=W*.5+edge(row)+(rnd()-.5)*151;
+      g.fillStyle=i%3===0?'#34281b60':i%5===0?'#c7a57160':'#9c795548';
+      g.fillRect(x,row,1+rnd()*5,1+rnd()*3);
     }
   } else for (let y = -28; y < H + 28; y += 26) {
     let x = x0 + (Math.floor(y / 26) % 2) * 16;
@@ -1288,6 +1296,10 @@ function makeTrailTextures(palette) {
   const roadTex = new T.CanvasTexture(c);
   roadTex.wrapT = T.RepeatWrapping;
   roadTex.repeat.set(1, 5);
+  if (palette.forestTrail) {
+    roadTex.repeat.x = .4;
+    roadTex.offset.x = .3;
+  }
   roadTex.colorSpace = T.SRGBColorSpace;
   return { grassTex, roadTex };
 }
@@ -1296,13 +1308,13 @@ function makeTrailTextures(palette) {
 function buildWorld(worldId) {
   const palettes = {
     floresta: {
-      sky: [[0,'#111e1b'],[.36,'#31453a'],[.62,'#899072'],[1,'#263429']],
-      fogColor: 0x536450,
+      sky: [[0,'#101e1b'],[.36,'#294b43'],[.67,'#73836a'],[1,'#293c34']],
+      fogColor: 0x466354,
       forestTrail:true,
-      fogNear: 20,
-      fogFar: 64,
-      grassBase: '#38552d',
-      grassBlades: ['#6f9b48', '#54793a', '#7fa955', '#4b6e33'],
+      fogNear: 15,
+      fogFar: 59,
+      grassBase: '#344e30',
+      grassBlades: ['#688843', '#47673a', '#738c4d', '#385632'],
       dirtBed: '#6f5335',
       mortar: '#4e4038',
       stones: ['#a1958b', '#8e837b', '#b2a69a', '#968a80'],
@@ -1364,6 +1376,8 @@ function buildWorld(worldId) {
 
   const group = new T.Group();
   const materials = new Map();
+  const forestTextures = [];
+  const occluders = [];
   const geometries = {
     box: new T.BoxGeometry(1, 1, 1),
     cone: new T.ConeGeometry(1, 1, 5),
@@ -1447,22 +1461,48 @@ function buildWorld(worldId) {
   }
 
   if (worldId === 'floresta') {
-    for (let i = 0; i < 42; i++) {
+    const bark = document.createElement('canvas');
+    bark.width = 128;
+    bark.height = 256;
+    const grain = bark.getContext('2d');
+    grain.fillStyle = '#d0c7ad';
+    grain.fillRect(0,0,128,256);
+    for (let i=0;i<55;i++) {
+      grain.fillStyle=i%3===0?'#5e554160':'#f6ead33c';
+      grain.fillRect(random()*128,0,1+random()*3,256);
+    }
+    const barkTex = new T.CanvasTexture(bark);
+    barkTex.colorSpace=T.SRGBColorSpace;
+    forestTextures.push(barkTex);
+    for (let i = 0; i < 64; i++) {
       const side = i % 2 ? 1 : -1;
-      const x = side * (4.6 + random() * 16);
-      const z = 12 - random() * 52;
-      const h = 7 + random() * 12;
-      const thick = 0.5 + random() * 0.65;
-      addStatic('trunk', i % 3 ? 0x42382d : 0x61513d, [x,h*.45,z], [thick,h,thick]).userData.occluder=true;
-      addStatic('sphere', i % 3 ? 0x263e30 : 0x416342, [x,h*.86,z], [3.2,3.1,2.5]).userData.occluder=true;
+      const x = side * (5.8 + random() * 18);
+      const z = 7 - random() * 59;
+      const h = 9 + random() * 15;
+      const thick = .37 + random() * .48;
+      const trunk=addStatic('trunk',i%3?0x554a38:0x66583f,[x,h*.49,z],[thick,h,thick]);
+      trunk.material.map=barkTex;
+      occluders.push(trunk,addStatic('sphere',i%3?0x253c2a:0x3b5135,[x,h*.87,z],[3.2,3.1,2.5]));
       if (i % 4 === 0) addStatic('sphere', 0xffcd78, [x * 0.7, 0.9 + random() * 3.5, z], [0.045, 0.045, 0.045], true);
     }
+    for (let i=0;i<22;i++) {
+      const x=(i%2?1:-1)*(2.75+random()*1.9);
+      const z=3-random()*29;
+      const color=i%3===0?0x697c3d:0x385531;
+      for (let j=0;j<6;j++) {
+        const angle=j/6*2*Math.PI;
+        const leaf=addStatic('blade',color,[x+Math.cos(angle)*.22,.29,z+Math.sin(angle)*.22],[1.55,1.14,.65]);
+        leaf.rotation.set(.52*Math.sin(angle),angle,.66*Math.cos(angle));
+      }
+    }
     // Iconic Branch Tree on the left edge of trail at z = -15.0 for jump+throw!
-    addStatic('trunk', 0x6b4e38, [-4.3, 4.4, -15.0], [0.85, 9.2, 0.85]);
+    const branchTree=addStatic('trunk',0x6b4e38,[-4.3,4.4,-15],[.85,9.2,.85]);
+    branchTree.material.map=barkTex;
+    occluders.push(branchTree);
     const branch = addStatic('trunk', 0x7d5d42, [-2.35, 3.1, -15.0], [0.34, 4.4, 0.34]);
     branch.rotation.z = -1.38;
-    addStatic('sphere', 0x456e3f, [-4.3, 8.6, -15.0], [3.2, 2.6, 2.8]);
-    addStatic('sphere', 0x58854b, [-2.4, 4.4, -15.2], [1.45, 0.85, 1.35]);
+    occluders.push(addStatic('sphere', 0x456e3f, [-4.3,10.1,-15], [2.7,2.2,2.5]));
+    occluders.push(addStatic('sphere', 0x58854b, [-4,4.8,-15.5], [.83,.48,.68]));
   } else if (worldId === 'vila' || worldId === 'forja') {
     for (let i = 0; i < 10; i++) {
       const side = i % 2 ? 1 : -1;
@@ -1696,22 +1736,25 @@ function buildWorld(worldId) {
   function addBackdrop() {
     const texture = new T.TextureLoader().load(`assets/aventura/${frameName}.webp`);
     texture.colorSpace = T.SRGBColorSpace;
-    const geometry = new T.PlaneGeometry(60,23);
-    const material = new T.MeshBasicMaterial({map:texture,color:0xaaa09a,fog:false,transparent:true,opacity:.55,depthWrite:false});
+    const forest=worldId==='floresta';
+    const geometry = new T.PlaneGeometry(forest?54:60,forest?35:23);
+    const material = new T.MeshBasicMaterial({map:texture,color:forest?0xd4debd:0xaaa09a,fog:false,transparent:true,opacity:forest?.86:.55,depthWrite:false});
     const mesh = new T.Mesh(geometry,material);
-    mesh.position.set(-8,8,-29.5);
-    mesh.rotation.y = .19;
+    mesh.position.set(forest?-10:-8,forest?12:8,forest?-32:-29.5);
+    mesh.rotation.y = forest?.34:.19;
     mesh.renderOrder = -1;
     group.add(mesh);
     return {texture,geometry,material};
   }
   if (frameName) backdrop = addBackdrop();
+  group.updateMatrixWorld(true);
 
   return {
     group,
     ring,
     props,
     animated,
+    occluders,
     thrownDagger,
     wireBeam,
     bursts,
@@ -1721,6 +1764,7 @@ function buildWorld(worldId) {
     fogFar: pal.fogFar,
     dispose() {
       if (backdrop) for (const resource of Object.values(backdrop)) resource.dispose();
+      for (const texture of forestTextures) texture.dispose();
       skyTex.dispose();
       grassTex.dispose();
       roadTex.dispose();
@@ -1838,6 +1882,9 @@ function clearBlinkingButtons() {
 
 function renderActionDeck(activeCmd = null) {
   clearBlinkingButtons();
+  const label = currentStep()?.commandLabel;
+  ui.cmdAttack.firstChild.textContent = (activeCmd==='attack' && label ? label : 'Atacar')+' ';
+  ui.cmdJump.firstChild.textContent = (activeCmd==='jump' && label ? label : 'Pular')+' ';
   for (const [command, button] of Object.entries(CMD_BUTTONS)) button.hidden = command !== activeCmd;
 
   for (const command of ['jump','attack','mark','wire']) {
@@ -2021,7 +2068,8 @@ function restoreCheckpoint() {
   if (world.props.chestLid && state.inventory.some(item=>item.id==='adaga_enferrujada')) world.props.chestLid.rotation.x=-1.68;
   if (cp.equipment==='embedded' && world.thrownDagger) {
     world.thrownDagger.visible=true;
-    world.thrownDagger.position.set(0,2.05,-16.7);
+    world.thrownDagger.position.copy(FOREST_BRANCH);
+    world.thrownDagger.rotation.set(Math.PI * .74, .2, .4);
   }
   pivot.position.set(cp.x, cp.y || 0, cp.z);
   yaw = cp.yaw;
@@ -2204,6 +2252,7 @@ function startChoreography(step) {
   state.choreo = {
     step,
     ch,
+    startPosition: pivot.position.clone(),
     elapsed: 0,
     duration: ch.duration || 1.2,
     midFired: false,
@@ -2281,8 +2330,9 @@ function stepChoreography(dt) {
     fire.visible = t>.32 && t<.9;
     fire.position.set(0,1.6,T.MathUtils.lerp(-15.4,-9.4,T.MathUtils.smoothstep(t,.32,.9)));
     const dodge = T.MathUtils.smoothstep(t,.45,.84);
-    pivot.position.x = -1.8*dodge;
-    pivot.position.z = -13 - 1.1*dodge;
+    pivot.position.x = T.MathUtils.lerp(c.startPosition.x,-1.8,dodge);
+    pivot.position.z = T.MathUtils.lerp(c.startPosition.z,-13.8,dodge);
+    yaw = Math.atan2(wolf.position.x-pivot.position.x,wolf.position.z-pivot.position.z);
     return t>.45?'ninja':'olhar';
   }
   if (ch.kind === 'villageGate') {
@@ -2292,49 +2342,41 @@ function stepChoreography(dt) {
     return t>.41?'andando':'olhar';
   }
 
-  // Special choreography: Ep 2 Jump to Branch + Throw Knife into Wolf!
-  if (ch.kind === 'branchJumpThrow') {
-    if (c.elapsed < 1.05) {
-      // Phase 1: Jump onto the tree branch [-2.15, 3.18, -14.8]
-      const k = Math.min(1, c.elapsed / 1.05);
-      const sx = -1.8, sz = -14.1;
-      const ex = -2.15, ez = -14.8;
-      pivot.position.x = sx + (ex - sx) * k;
-      pivot.position.z = sz + (ez - sz) * k;
-      pivot.position.y = 3.18 * Math.sin((Math.PI * 0.5) * k) + 0.65 * Math.sin(Math.PI * k);
-      yaw = Math.atan2(ex - sx, ez - sz);
-      return 'pular';
-    } else {
-      // Phase 2: Perch on branch, turn toward Wolf [0, 1.8, -17.2], throw dagger at lucas-model peak (0.82s)
-      pivot.position.set(-2.15, 3.18, -14.8);
-      yaw = Math.atan2(0 - (-2.15), -17.2 - (-14.8));
-      const throwElapsed = c.elapsed - 1.05;
-
-      if (!c.throwFired && throwElapsed >= 0.82) {
+  if (ch.kind === 'branchThrow') {
+    yaw = Math.atan2(FOREST_BRANCH.x-pivot.position.x,FOREST_BRANCH.z-pivot.position.z);
+    if (c.elapsed >= .82) {
+      if (!c.throwFired) {
         c.throwFired = true;
+        setEquipment('embedded');
         sfx.slash();
-        setEquipment('embedded'); // Empty hand right on release!
       }
-
-      if (world?.thrownDagger && throwElapsed >= 0.8) {
-        const flight = Math.min(1, (throwElapsed - 0.8) / 0.48);
-        const start = new T.Vector3(-1.95, 4.35, -14.85);
-        const target = new T.Vector3(0, 2.05, -16.7);
-        world.thrownDagger.visible = true;
-        world.thrownDagger.position.lerpVectors(start, target, flight);
-        if (flight < 1) {
-          world.thrownDagger.rotation.set(flight * 14, 0, Math.PI * 0.35);
-        } else {
-          // Embedded cleanly into the Wolf's back!
-          world.thrownDagger.rotation.set(Math.PI * 0.72, 0.25, 0);
-          if (!c.daggerImpactFired) {
-            c.daggerImpactFired = true;
-            spawnBurst(target, 0xff9a44);
-          }
-        }
+      const flight = Math.min(1,(c.elapsed-.82)/.44);
+      const dagger = world.thrownDagger;
+      dagger.visible = true;
+      dagger.position.copy(c.startPosition).add(new T.Vector3(.26,1.9,0)).lerp(FOREST_BRANCH,flight);
+      dagger.position.y += Math.sin(flight*Math.PI)*.34;
+      dagger.rotation.set(flight<1 ? flight*12 : Math.PI*.74,.2,.4);
+      if (flight===1 && !c.daggerImpactFired) {
+        c.daggerImpactFired = true;
+        spawnBurst(FOREST_BRANCH,0xff9a44);
       }
-      return 'arremesso';
     }
+    return 'arremesso';
+  }
+
+  if (ch.kind === 'branchTeleport') return t < .45 ? 'olhar' : 'sacar';
+
+  if (ch.kind === 'branchStrike') {
+    const travel = T.MathUtils.smoothstep(t,.02,.87);
+    pivot.position.lerpVectors(c.startPosition,FOREST_LANDING,travel);
+    pivot.position.y += Math.sin(travel*Math.PI)*2;
+    yaw = Math.atan2(-pivot.position.x,-17.2-pivot.position.z);
+    if (t >= .63 && !c.throwFired) {
+      c.throwFired=true;
+      sfx.slash();
+      spawnBurst({x:0,y:1.65,z:-17.2},0xffa14a);
+    }
+    return t<.47 ? 'pular' : 'golpe';
   }
 
   // Special choreography: Ep 4 Throw & Mark behind Corvo
@@ -2356,11 +2398,6 @@ function stepChoreography(dt) {
       if (world?.thrownDagger) world.thrownDagger.visible = false;
       return 'sacar';
     }
-  }
-
-  // Special choreography: Mark Teleport from branch to Wolf
-  if (ch.kind === 'markTeleport') {
-    return t < 0.45 ? 'sacar' : 'golpe';
   }
 
   // Generic smooth linear move + jump arc
@@ -2486,22 +2523,53 @@ function sizeRenderer() {
   camera.updateProjectionMatrix();
 }
 
+const cameraDestination = new T.Vector3();
+const forestFocus = new T.Vector3();
+
+function frameForest(aim, position, portrait) {
+  const step = currentStep();
+  const action = state.choreo?.ch.kind;
+  let spacing = portrait ? 9.8 : 7.7;
+  let elevation = portrait ? 3.4 : 2.4;
+  let side = portrait ? .26 : .67;
+  aim.set(pivot.position.x,pivot.position.y+2.13,pivot.position.z-.32);
+
+  if (step?.id === 'ep2_open_chest') {
+    forestFocus.set(0,1.65,-6.5);
+    aim.lerp(forestFocus,.43);
+    aim.y = Math.max(2.28,aim.y);
+    spacing += .75;
+  } else if (action==='branchThrow' || action==='branchTeleport') {
+    forestFocus.copy(FOREST_BRANCH);
+    forestFocus.y += .3;
+    aim.lerp(forestFocus,.44);
+    spacing += .73;
+  } else if (action==='wolfFire' || action==='branchStrike' || world.props.wolf.visible && step?.type==='sequence') {
+    forestFocus.copy(world.props.wolf.position);
+    forestFocus.y += 1.55;
+    aim.lerp(forestFocus,.37);
+    spacing += .65;
+    elevation += .5;
+  }
+
+  if (action==='branchStrike') side=portrait?.26:.82;
+  if (pivot.position.y>1.3 && (action==='branchTeleport' || action==='branchStrike' || step?.id==='ep2_wolf_finish')) {
+    const altitude=T.MathUtils.smoothstep(pivot.position.y,1.3,3.18);
+    aim.y = T.MathUtils.lerp(aim.y,4.30+Math.max(0,pivot.position.y-FOREST_BRANCH.y)*.70,altitude);
+    spacing += 3.7*altitude;
+    elevation = T.MathUtils.lerp(elevation,2.45,altitude);
+  }
+  position.set(aim.x+spacing*side,aim.y+elevation,aim.z+spacing*Math.sqrt(1-side*side));
+}
+
 function updateCamera(dt) {
   const c = state.choreo;
   const portrait = camera.aspect < 1;
   const desiredAim = look.set(pivot.position.x, pivot.position.y + 2.05, pivot.position.z - (portrait ? .65 : 2.1));
-  let desiredPos = new T.Vector3();
+  const desiredPos = cameraDestination;
 
-  if (c && c.ch.kind === 'branchJumpThrow') {
-    if (c.elapsed < 1.05) {
-      // Sweeping low-to-high shot up onto the branch
-      desiredAim.set(-2.0, 2.8, -14.8);
-      desiredPos.set(4.5, 4.6, -10.5);
-    } else {
-      // Over-the-shoulder angle from the branch looking down at the Wolf!
-      desiredAim.set(-0.2, 1.9, -16.8);
-      desiredPos.set(-5.8, 5.2, -12.6);
-    }
+  if (state.currentWorld==='floresta') {
+    frameForest(desiredAim,desiredPos,portrait);
   } else if (c && c.ch.camOffset) {
     const [ox, oy, oz] = c.ch.camOffset;
     if (c.ch.lookOffset) {
@@ -2528,10 +2596,6 @@ function updateCamera(dt) {
       ox = 7.8;
       oy = 4.6;
       oz = 8.2;
-    } else if (state.currentWorld === 'floresta') {
-      ox = portrait ? .6 : 2.2;
-      oy = portrait ? 3.6 : 3.35;
-      oz = portrait ? 9.3 : 8.2;
     }
     desiredPos.set(desiredAim.x + ox, desiredAim.y + oy, desiredAim.z + oz);
   }
@@ -2546,17 +2610,20 @@ function updateCamera(dt) {
 const sightLine=new T.Raycaster();
 const sightTarget=new T.Vector3();
 const sightDirection=new T.Vector3();
+const silhouette=[[-.36,.45],[.36,.45],[0,1.5],[-.41,2.6],[.41,2.6],[0,3.5]];
 function clearCameraPath() {
   if (state.currentWorld!=='floresta') return;
-  const trees=world.group.children.filter(mesh=>mesh.userData.occluder);
+  const trees=world.occluders;
   for (const tree of trees) tree.visible=true;
-  world.group.updateMatrixWorld(true);
-  sightTarget.copy(pivot.position);
-  sightTarget.y+=2.2;
-  sightDirection.subVectors(sightTarget,camera.position);
-  sightLine.far=sightDirection.length()+.18;
-  sightLine.set(camera.position,sightDirection.normalize());
-  for (const hit of sightLine.intersectObjects(trees,false)) hit.object.visible=false;
+  for (const [x,height] of silhouette) {
+    sightTarget.copy(pivot.position);
+    sightTarget.x+=x;
+    sightTarget.y+=height;
+    sightDirection.subVectors(sightTarget,camera.position);
+    sightLine.far=sightDirection.length()+.18;
+    sightLine.set(camera.position,sightDirection.normalize());
+    for (const hit of sightLine.intersectObjects(trees,false)) hit.object.visible=false;
+  }
 }
 function tick(rawDt) {
   const dt = state.slowMo ? rawDt * 0.32 : rawDt;

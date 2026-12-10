@@ -10,6 +10,8 @@
   const fields=document.querySelector('#account-fields');
   const card=document.querySelector('#account-card');
   const status=document.querySelector('#profile-status');
+  const outfit = form.elements.outfit;
+  const outfitAccess = document.querySelector('#outfit-access');
   const pwForm=document.querySelector('#password-form');
   let profile=null;
   let busy=false;
@@ -51,6 +53,11 @@
       for (const key of ['name','avatar','frame']) form.elements[key].value=profile[key];
       window.dispatchEvent(new CustomEvent('brasa-avatar',{detail:profile.avatar}));
     }
+    const member=Boolean(profile?.rewards?.supporter);
+    for (const option of outfit.querySelectorAll('[data-member-outfit]')) option.disabled=!member;
+    outfit.value=member ? profile.outfit || 'padrao' : 'padrao';
+    outfitAccess.textContent=member?'Trajes exclusivos liberados para esta conta.':'🔒 Trajes exclusivos para apoiadores ou compradores do e-book com acesso confirmado.';
+    previewOutfit();
     dialog.dataset.frame=form.elements.frame.value;
     save.textContent=needsAccount()?(profile?'Concluir cadastro':'Criar conta'):'Salvar alterações';
     announce();
@@ -100,6 +107,10 @@
     show('criar');
   }));
   for (const tab of tabs) tab.addEventListener('click',()=>{ status.textContent=''; show(tab.dataset.profileMode); });
+  function previewOutfit() {
+    window.dispatchEvent(new CustomEvent('brasa-outfit',{detail:outfit.value || 'padrao'}));
+  }
+  outfit.addEventListener('change',previewOutfit);
   form.elements.frame.addEventListener('change',()=>{dialog.dataset.frame=form.elements.frame.value;});
   form.addEventListener('submit',event=>{
     event.preventDefault();

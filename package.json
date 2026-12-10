@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:avatar": "esbuild src/avatar3d/avatar-ui.src.js --bundle --minify --format=esm --target=es2020 --outfile=public/assets/avatar3d.js",
+    "build:avatar": "esbuild src/avatar3d/avatar-ui.src.js --bundle --external:./public/assets/three/three.module.js --external:./public/assets/lucas-model.js --minify --format=esm --target=es2020 --outfile=public/assets/avatar3d.js",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },

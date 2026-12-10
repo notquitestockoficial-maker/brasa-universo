@@ -7,12 +7,14 @@
   <meta name="description" content="Entre na cápsula, explore os cenários da série de Kauaniversoo e aprenda a criar a sua própria animação no Estúdio Brasa.">
   <title>BRASA — O universo de Lucas</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="codice-brasa.css">
   <script defer src="app.js"></script>
   <script defer src="profile.js"></script>
   <script defer src="recompensas.js"></script>
   <script defer src="codice-brasa.js"></script>
   <script defer src="latest.js"></script>
   <script type="module" src="assets/aventura.js"></script>
+  <script defer src="aventura-tela.js"></script>
   <script type="module" src="assets/avatar3d.js"></script>
 </head>
 <body class="intro-pending"><a class="skip" href="#cidade">Ir para o conteúdo</a>
@@ -254,6 +256,7 @@
         </div>
 
         <button type="button" class="soft" id="adventure-inv-toggle" aria-label="Inventário" aria-expanded="false" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2M5 12h14M10 12v3h4v-3"/></svg></button>
+        <button type="button" class="soft" id="adventure-fullscreen" aria-label="Abrir em tela cheia" title="Abrir em tela cheia" aria-pressed="false"><span aria-hidden="true">⛶</span></button>
         <button type="button" class="soft" id="adventure-pause" aria-pressed="false" aria-controls="adventure-pause-panel" hidden>Pausar</button>
         <section class="adventure-start adv-pause-panel" id="adventure-pause-panel" aria-labelledby="adventure-pause-title" hidden>
           <div><h3 id="adventure-pause-title">Jogo pausado</h3><button class="primary" id="adventure-resume" type="button">Continuar jogo</button></div>
@@ -401,6 +404,14 @@
       <div class="avatar-controls"></div>
       <input type="hidden" name="avatar" value="m00000">
     </fieldset>
+    <label>Traje do personagem
+      <select name="outfit" aria-describedby="outfit-access">
+        <option value="padrao">Traje de Brasa</option>
+        <option value="guardiao" data-member-outfit disabled>Guardião da Brasa · Exclusivo</option>
+        <option value="crepusculo" data-member-outfit disabled>Vigia do Crepúsculo · Exclusivo</option>
+      </select>
+    </label>
+    <p id="outfit-access" class="outfit-access">🔒 Trajes exclusivos para apoiadores ou compradores do e-book com acesso confirmado.</p>
     <label>Moldura do retrato <select name="frame"><option value="brasa">Brasa</option><option value="cristal">Cristal</option><option value="epica">Épica</option><option value="chama" data-member-frame disabled>Chama · Membros</option><option value="runa" data-member-frame disabled>Runa · Membros</option></select></label>
     <button class="primary" id="profile-save" type="submit">Criar conta</button>
   </form>

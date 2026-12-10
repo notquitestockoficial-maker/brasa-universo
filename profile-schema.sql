@@ -3,7 +3,8 @@ CREATE TABLE IF NOT EXISTS profiles (
   code_hash TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
   avatar TEXT NOT NULL,
-  frame TEXT NOT NULL
+  frame TEXT NOT NULL,
+  outfit TEXT NOT NULL DEFAULT 'padrao' CHECK (outfit IN ('padrao', 'guardiao', 'crepusculo'))
 );
 
 CREATE TABLE IF NOT EXISTS sessions (

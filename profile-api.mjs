@@ -5,6 +5,9 @@ const AVATARS = ['lucas', 'viajante', 'ferreiro'];
 const AVATAR_PATTERN = /^m[0-4][0-4][0-2][0-4][0-2]$/;
 const MEMBER_FRAMES = ['chama', 'runa'];
 const FRAMES = ['brasa', 'cristal', 'epica', ...MEMBER_FRAMES];
+const MEMBER_OUTFITS = ['guardiao','crepusculo'];
+const OUTFITS = ['padrao',...MEMBER_OUTFITS];
+const DEFAULT_OUTFIT = 'padrao';
 const GUIDE_MILESTONES = 12;
 
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
@@ -86,7 +89,8 @@ function profileData(data) {
   const name=data.name.trim().normalize('NFC');
   if (name.length<2 || name.length>28 || !/^[\p{L}\p{N} ._-]+$/u.test(name) ||
       !(AVATARS.includes(data.avatar) || AVATAR_PATTERN.test(data.avatar)) || !FRAMES.includes(data.frame)) return null;
-  return {name,avatar:data.avatar,frame:data.frame};
+  if (data.outfit!==undefined && !OUTFITS.includes(data.outfit)) return null;
+  return {name,avatar:data.avatar,frame:data.frame,outfit:data.outfit};
 }
 
 export async function profileApi(request, db, env = {}) {
@@ -94,10 +98,10 @@ export async function profileApi(request, db, env = {}) {
   const clientSession=readCookie(request);
   const sessionHash=TOKEN.test(clientSession || '')?await digest(clientSession):null;
   const current=()=>sessionHash?db.prepare(
-    'SELECT p.id,p.name,p.avatar,p.frame FROM profiles p JOIN sessions s ON p.id=s.profile_id WHERE token_hash=? AND expires_at>?'
+    'SELECT p.id,p.name,p.avatar,p.frame,p.outfit FROM profiles p JOIN sessions s ON p.id=s.profile_id WHERE token_hash=? AND expires_at>?'
   ).bind(sessionHash,time).first():null;
   const makeSession=async(id,value)=>db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(await digest(value),id,time+SESSION_AGE);
-  const cleaned=({name,avatar,frame})=>({name,avatar,frame});
+  const cleaned=({name,avatar,frame})=>({name,avatar,frame,outfit:DEFAULT_OUTFIT});
 
   const accountOf=async id=>id?await db.prepare('SELECT email,cpf_tail,full_name FROM accounts WHERE profile_id=?').bind(id).first():null;
   const rewardsOf = id => db.prepare(
@@ -109,6 +113,7 @@ export async function profileApi(request, db, env = {}) {
     const rewards = await rewardsOf(p.id);
     return {
       ...cleaned(p),
+      outfit:rewards?.supporter === 1 && OUTFITS.includes(p.outfit) ? p.outfit : DEFAULT_OUTFIT,
       account:{email:account.email,cpf:'***.***.***-'+account.cpf_tail,nome:account.full_name},
       rewards:{
         completed:rewards?.completed === 1,
@@ -144,7 +149,7 @@ export async function profileApi(request, db, env = {}) {
   }
   if (data.action==='entrar') {
     const code=typeof data.code==='string'?data.code.trim().toLowerCase():'';
-    const profile=TOKEN.test(code)?await db.prepare('SELECT id,name,avatar,frame FROM profiles WHERE code_hash=?')
+    const profile=TOKEN.test(code)?await db.prepare('SELECT id,name,avatar,frame,outfit FROM profiles WHERE code_hash=?')
       .bind(await digest(code)).first():null;
     if (!profile) return result({error:'Código de acesso inválido.'},401);
     const session=token();
@@ -167,7 +172,7 @@ export async function profileApi(request, db, env = {}) {
       await db.prepare('INSERT INTO login_fails VALUES(?,?)').bind(key,time).run();
       return result({error:'E-mail, CPF ou senha incorretos.'},401);
     }
-    const profile=await db.prepare('SELECT id,name,avatar,frame FROM profiles WHERE id=?').bind(acc.profile_id).first();
+    const profile=await db.prepare('SELECT id,name,avatar,frame,outfit FROM profiles WHERE id=?').bind(acc.profile_id).first();
     const session=token();
     await db.batch([db.prepare('DELETE FROM login_fails WHERE who=?').bind(key),await makeSession(profile.id,session)]);
     return result({profile:await withAccount(profile)},200,session);
@@ -178,7 +183,7 @@ export async function profileApi(request, db, env = {}) {
     if (typeof who==='string') return result({error:who},400);
     const edits=profileData(data);
     if (!edits) return result({error:'Dê um nome de 2 a 28 letras ao seu personagem.'},400);
-    if (MEMBER_FRAMES.includes(edits.frame)) return result({error:'Visual exclusivo de membros.'},403);
+    if (MEMBER_FRAMES.includes(edits.frame) || MEMBER_OUTFITS.includes(edits.outfit)) return result({error:'Visual exclusivo de apoiadores e compradores do e-book.'},403);
     const hash=await cpfHash(who.cpf,env);
     const taken=await db.prepare('SELECT email=? e, cpf_hash=? c FROM accounts WHERE email=? OR cpf_hash=?').bind(who.email,hash,who.email,hash).first();
     if (taken) return result({error:taken.c?'Este CPF já tem cadastro. Entre com ele.':'Este e-mail já tem cadastro. Entre com ele.'},409);
@@ -187,7 +192,7 @@ export async function profileApi(request, db, env = {}) {
     const id=existing?.id || crypto.randomUUID(), session=token();
     const ops=[];
     if (existing) ops.push(db.prepare('UPDATE profiles SET name=?,avatar=?,frame=? WHERE id=?').bind(edits.name,edits.avatar,edits.frame,id));
-    else ops.push(db.prepare('INSERT INTO profiles VALUES(?,?,?,?,?)').bind(id,await digest(token()),edits.name,edits.avatar,edits.frame));
+    else ops.push(db.prepare('INSERT INTO profiles(id,code_hash,name,avatar,frame) VALUES(?,?,?,?,?)').bind(id,await digest(token()),edits.name,edits.avatar,edits.frame));
     ops.push(db.prepare('INSERT INTO accounts VALUES(?,?,?,?,?,?,?,?)').bind(id,who.email,hash,who.cpf.slice(-2),who.fullName,who.birth,await hashPw(who.pw),time));
     ops.push(await makeSession(id,session));
     await db.batch(ops);
@@ -258,18 +263,25 @@ export async function profileApi(request, db, env = {}) {
     if (!existing) return result({error:'Entre novamente para salvar.'},401);
     const was=classOf(existing.avatar);
     if (was!==null && classOf(edits.avatar)!==was) return result({error:'A classe foi escolhida pela cápsula e não pode ser trocada.'},409);
-    if (MEMBER_FRAMES.includes(edits.frame) && (await rewardsOf(existing.id))?.supporter !== 1) {
-      return result({error:'Visual exclusivo de membros.'},403);
+    const outfit = edits.outfit ?? (MEMBER_OUTFITS.includes(existing.outfit) && (await rewardsOf(existing.id))?.supporter === 1 ? existing.outfit : DEFAULT_OUTFIT);
+    const premium = MEMBER_FRAMES.includes(edits.frame) || MEMBER_OUTFITS.includes(outfit);
+    const saved = await db.prepare(
+      'UPDATE profiles SET name=?,avatar=?,frame=?,outfit=? WHERE id=? AND avatar=? ' +
+      'AND (?=0 OR EXISTS (SELECT 1 FROM brasa_rewards WHERE profile_id=profiles.id AND supporter=1)) ' +
+      'RETURNING id,name,avatar,frame,outfit'
+    ).bind(edits.name,edits.avatar,edits.frame,outfit,existing.id,existing.avatar,Number(premium)).first();
+    if (!saved) {
+      if (premium && (await rewardsOf(existing.id))?.supporter !== 1) {
+        return result({error:'Visual exclusivo de apoiadores e compradores do e-book.'},403);
+      }
+      return result({error:'O visual mudou. Reabra o perfil para editar.'},409);
     }
-    const saved = await db.prepare('UPDATE profiles SET name=?,avatar=?,frame=? WHERE id=? AND avatar=?')
-      .bind(edits.name,edits.avatar,edits.frame,existing.id,existing.avatar).run();
-    if (saved.meta.changes !== 1) return result({error:'O visual mudou. Reabra o perfil para editar.'},409);
-    return result({profile:await withAccount({id:existing.id,...edits})});
+    return result({profile:await withAccount(saved)});
   }
-  if (MEMBER_FRAMES.includes(edits.frame)) return result({error:'Visual exclusivo de membros.'},403);
+  if (MEMBER_FRAMES.includes(edits.frame) || MEMBER_OUTFITS.includes(edits.outfit)) return result({error:'Visual exclusivo de apoiadores e compradores do e-book.'},403);
   const id=crypto.randomUUID(),code=token(),session=token();
   await db.batch([
-    db.prepare('INSERT INTO profiles VALUES(?,?,?,?,?)').bind(id,await digest(code),edits.name,edits.avatar,edits.frame),
+    db.prepare('INSERT INTO profiles(id,code_hash,name,avatar,frame) VALUES(?,?,?,?,?)').bind(id,await digest(code),edits.name,edits.avatar,edits.frame),
     await makeSession(id,session)
   ]);
   return result({profile:edits,code},201,session);

@@ -1,4 +1,4 @@
-import { createMannequin, OPTIONS, parse, stringify, portrait } from './mannequin.src.js';
+import { createMannequin, OPTIONS, parse, stringify, normalizeOutfit, portrait } from './mannequin.src.js';
 
 const DESC = [
   'A classe do Lucas na série: rápido, silencioso e com duas adagas.',
@@ -11,10 +11,19 @@ const LABEL = { pele: 'Pele', cabelo: 'Cor do cabelo', penteado: 'Cabelo', class
 
 const dialog = document.querySelector('#profile-dialog');
 const box = document.querySelector('#avatar-maker');
-const input = document.querySelector('#profile-form input[name="avatar"]');
-let maker = null, config = parse(input.value), locked = false;
+const form = document.querySelector('#profile-form');
+const input = form.elements.avatar;
+let maker = null;
+let config = parse(input.value);
+let outfit = 'padrao';
+let accountProfile = null;
+
+function redraw() {
+  maker?.set(input.value,outfit);
+}
 
 function controls() {
+  const locked = Boolean(accountProfile?.account);
   const wrap = box.querySelector('.avatar-controls');
   wrap.innerHTML = '';
   for (const key of ['classe', 'penteado', 'pele', 'cabelo', 'expressao']) {
@@ -39,7 +48,12 @@ function controls() {
     group.appendChild(row);
     if (key === 'classe' && locked) {
       const n = document.createElement('p'); n.className = 'class-lock';
-      n.innerHTML = '<span aria-hidden="true">🔒</span><span><b>Classe definida pela cápsula</b>No Brasa, ninguém escolhe a própria classe: a cápsula leu a sua vida e escolheu por você. Ela não pode ser trocada.</span>';
+      const rewards = accountProfile.rewards;
+      const reason = rewards?.classSpent ? 'A troca única já foi usada.'
+        : rewards?.completed || rewards?.supporter ? 'O baú no diário permite escolher outra classe uma vez.'
+        : 'Conclua o guia para liberar uma troca no baú do diário.';
+      n.innerHTML = '<span aria-hidden="true">🔒</span><span><b>Classe definida pela cápsula</b></span>';
+      n.lastElementChild.append(reason);
       group.appendChild(n);
     }
     wrap.appendChild(group);
@@ -48,17 +62,17 @@ function controls() {
 }
 
 function update(change) {
-  if (locked && 'classe' in change) return;
+  if (accountProfile?.account && 'classe' in change) return;
   config = { ...config, ...change };
   input.value = stringify(config);
-  if (maker) maker.set(input.value);
+  redraw();
   controls();
 }
 
 function sync(value) {
   config = parse(value);
   input.value = stringify(config);
-  if (maker) maker.set(input.value);
+  redraw();
   controls();
 }
 
@@ -66,31 +80,41 @@ function start() {
   if (maker) return;
   try {
     maker = createMannequin(box.querySelector('#avatar-stage'));
-    maker.set(input.value);
+    outfit = normalizeOutfit(form.elements.outfit?.value);
+    redraw();
   } catch {
     box.querySelector('#avatar-stage').textContent = 'Seu navegador não mostrou o 3D, mas dá para escolher as opções.';
   }
 }
 
-window.addEventListener('brasa-avatar', e => sync(e.detail));
+window.addEventListener('brasa-avatar',e => sync(e.detail));
+window.addEventListener('brasa-outfit',e => {
+  outfit=normalizeOutfit(e.detail);
+  redraw();
+});
 new MutationObserver(() => { if (dialog.open) start(); }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
-document.querySelector('#profile-form').addEventListener('reset', () => setTimeout(() => sync(input.value), 0));
+form.addEventListener('reset', () => setTimeout(() => {
+  outfit=normalizeOutfit(form.elements.outfit?.value);
+  sync(input.value);
+},0));
 controls();
 if (dialog.open) start();
 
 // Depois da conta: rosto do personagem no topo e site com as cores da classe
 const SLUG = ['assassino', 'guerreiro', 'mago', 'arqueiro', 'clerigo'];
 const entry = document.querySelector('#profile-open');
-function face(value) {
-  const key = 'brasa-face-' + value;
+function face(value,outfitValue) {
+  const appearance=normalizeOutfit(outfitValue);
+  const key='brasa-face-lucas-'+value+'-'+appearance;
   try { const c = localStorage.getItem(key); if (c) return c; } catch {}
   let url = '';
-  try { url = portrait(value); } catch {}
+  try { url = portrait(value,appearance); } catch {}
   try { if (url) localStorage.setItem(key, url); } catch {}
   return url;
 }
 function applyProfile(p) {
-  const wasLocked = locked; locked = !!p?.account; if (wasLocked !== locked) controls();
+  accountProfile=p;
+  controls();
   const root = document.documentElement;
   const banner = document.querySelector('#player-banner');
   if (!p) {
@@ -101,7 +125,7 @@ function applyProfile(p) {
   }
   const c = parse(p.avatar), cls = OPTIONS.classe[c.classe];
   root.dataset.classe = SLUG[c.classe];
-  const url = face(stringify(c));
+  const url = face(stringify(c),p.outfit);
   entry.classList.add('has-face');
   entry.replaceChildren();
   if (url) { const img = new Image(); img.src = url; img.alt = ''; img.width = img.height = 34; entry.append(img); }

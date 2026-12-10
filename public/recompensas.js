@@ -42,7 +42,7 @@
     element('class-state').textContent=rewards?.classSpent?'Item usado. Sua classe é definitiva.':'O baú permite uma única troca definitiva.';
     optin.hidden=!rewards?.supporter;
     optin.textContent=rewards?.listed?'Ocultar meu personagem':'Mostrar meu personagem na comunidade';
-    element('member-status').textContent=rewards?.supporter?'Benefícios de membro liberados. Escolha sua moldura nas configurações do perfil.':'🔒 Benefícios exclusivos bloqueados até a confirmação do apoio.';
+    element('member-status').textContent=rewards?.supporter?'Benefícios de membro liberados. Escolha seu traje e sua moldura nas configurações do perfil.':'🔒 Benefícios exclusivos bloqueados até a confirmação do apoio.';
     if (show && progress===12 && !rewards?.completed && !completionAttempted) {
       completionAttempted=true;
       request('resgatar-guia',{progress}).catch(error=>{
