@@ -13,7 +13,7 @@ const episodeSizes = {
   '/assets/episodio-1-completo.mp4': 21844967,
   '/assets/episodio-2-completo.mp4': 24250254,
   '/assets/episodio-3-completo.mp4': 23574067,
-  '/assets/episodio-4-completo.mp4': 21906216
+  '/assets/episodio-4-completo.mp4': 24824450
 };
 
 function byteRange(header, length) {
