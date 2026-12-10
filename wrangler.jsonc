@@ -1,0 +1,29 @@
+{
+  "name": "universo-brasa",
+  "main": "episode-stream.mjs",
+  "compatibility_date": "2026-12-09",
+  "d1_databases": [
+    {
+      "binding": "PROFILES",
+      "database_name": "brasa-perfis",
+      "database_id": "73ee91b7-e857-47f1-a227-18cdbbee59d8"
+    }
+  ],
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/assets/abertura-brasa.mp4",
+      "/assets/abertura-1080.mp4",
+      "/assets/abertura-720.mp4",
+      "/assets/capsula-site-1080-v2.mp4",
+      "/assets/capsula-site-720-v2.mp4",
+      "/assets/abertura-vertical-1080.mp4",
+      "/assets/abertura-vertical-720.mp4",
+      "/assets/episodio-1-completo.mp4",
+      "/assets/episodio-2-completo.mp4",
+      "/assets/episodio-3-completo.mp4",
+      "/assets/episodio-4-completo.mp4"
+    ]
+  }
+}

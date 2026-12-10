@@ -1,0 +1,15 @@
+{
+  "name": "brasa-universo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:avatar": "esbuild src/avatar3d/avatar-ui.src.js --bundle --minify --format=esm --target=es2020 --outfile=public/assets/avatar3d.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "three": "^0.180.0",
+    "wrangler": "^4.0.0"
+  }
+}
