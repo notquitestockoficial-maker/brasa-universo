@@ -335,7 +335,14 @@ body {transition: background-color .6s}
 .sound-toggle {position: absolute; z-index: 3; left: 50%; bottom: max(1.4rem, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: .7rem 1.2rem; border-radius: 999px; border: 1px solid #ffffff40; background: #0b0508b3; color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-weight: 600; animation: brasa-pulse 2.2s ease-in-out infinite}
 
 .settings-heading {margin: 1.2rem 0 .5rem; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--acc, #ffb347); font-weight: 700}
-.password-form {display: grid; gap: .6rem; margin-top: 1rem; padding-top: .4rem; border-top: 1px solid #ffffff1a}
+.profile-dialog .password-form {display: grid; grid-template-columns: minmax(0,1fr); justify-content: stretch; gap: .75rem; margin-top: 1rem; padding-block: 1rem; border-top: 1px solid #ffffff1a}
+.password-form .settings-heading,.password-hint {margin: 0}
+.password-hint {color: var(--muted); font-size: .88rem}
+.password-fields {display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .75rem}
+.password-form label {min-width: 0}
+.password-form input {min-height: 44px}
+.password-form button {justify-self: start; max-width: 100%; min-height: 44px}
+@media(max-width:480px){.password-form button {justify-self: stretch}}
 .class-lock {display: flex; gap: .7rem; align-items: flex-start; margin-top: .5rem; padding: .75rem .9rem; border: 1px solid var(--acc, #e8913f); border-left-width: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--acc, #e8913f) 18%, transparent), transparent); font-size: .84rem; line-height: 1.45; color: #f2e2c8}
 .class-lock b {display: block; color: var(--acc, #ffb347); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; margin-bottom: .15rem}
 .avatar-chips button:disabled {opacity: .35; cursor: not-allowed}

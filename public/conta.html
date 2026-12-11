@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>BRASA — Conta</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=conta-responsiva">
   <style>:root{color-scheme:dark;
   --bg:#0b0809;--texto:#fff4e6;--suave:#c9b9b1;--apagado:#8f817b;--ambar:#ffc77f;--brasa:#f2703a;--linha:#ffffff14;
   --titulo:Bahnschrift,"DIN Alternate","DIN Next","Barlow","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
@@ -15,8 +15,8 @@ html,body{background:transparent!important;min-height:100%;font-family:var(--cor
 #profile-open,#player-banner{display:none!important}
 /* janela no visual da pagina 3D: fundo quase preto, borda fina, cantos redondos, letra da serie */
 .profile-dialog{width:min(600px,calc(100% - 1.5rem));padding:clamp(1.3rem,4vw,2.2rem);background:linear-gradient(160deg,#171113,#0b0809 60%);border:1px solid #ffffff1f;border-radius:24px;color:var(--texto);font:400 1rem/1.6 var(--corpo);box-shadow:0 40px 120px -30px #000,0 0 0 1px #f2703a14;
-  scrollbar-width:none;-ms-overflow-style:none}
-.profile-dialog::-webkit-scrollbar{display:none;width:0;height:0}
+  max-height:min(980px,calc(100dvh - 1.5rem));overscroll-behavior:contain;scroll-padding-block:1rem}
+@media (max-width:480px){.profile-dialog{padding:1rem;border-radius:18px}}
 .profile-dialog::backdrop{background:#0b0809c7;backdrop-filter:blur(6px)}
 .profile-dialog h2{margin:.2rem 0 1rem;font:600 clamp(2rem,5vw,2.6rem)/1 var(--titulo);letter-spacing:-.01em;background:linear-gradient(180deg,#fff4e6,#ffc77f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .profile-dialog legend,.profile-dialog .settings-heading{font:600 .75rem var(--titulo);letter-spacing:.2em;text-transform:uppercase;color:var(--brasa)}
@@ -105,11 +105,14 @@ html,body{background:transparent!important;min-height:100%;font-family:var(--cor
       <button class="soft" type="button" id="profile-code-login">Entrar com código</button>
     </details>
   </form>
-  <form id="password-form" class="password-form" hidden>
-    <p class="settings-heading">Trocar senha</p>
+  <form id="password-form" class="password-form" aria-labelledby="password-title" hidden>
+    <h3 class="settings-heading" id="password-title">Trocar senha</h3>
     <label>Senha atual <input name="current" type="password" autocomplete="current-password" required maxlength="200"></label>
-    <label>Nova senha <input name="next" type="password" autocomplete="new-password" required minlength="10" maxlength="200" placeholder="Pelo menos 10 caracteres"></label>
-    <label>Repita a nova senha <input name="confirm" type="password" autocomplete="new-password" required minlength="10" maxlength="200"></label>
+    <p class="password-hint" id="password-hint">Use pelo menos 10 caracteres na nova senha.</p>
+    <div class="password-fields">
+      <label>Nova senha <input name="next" type="password" autocomplete="new-password" required minlength="10" maxlength="200" aria-describedby="password-hint"></label>
+      <label>Repita a nova senha <input name="confirm" type="password" autocomplete="new-password" required minlength="10" maxlength="200"></label>
+    </div>
     <button class="soft" type="submit">Trocar senha</button>
   </form>
   <button class="soft" id="profile-logout" type="button" hidden>Sair da conta</button>

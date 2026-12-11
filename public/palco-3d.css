@@ -93,11 +93,11 @@ body.sem-3d .fundo-reserva { display: block; position: absolute; inset: 0; z-ind
 @keyframes copiado { 0% { box-shadow: 0 0 0 0 #ffb54acc } 100% { box-shadow: 0 0 0 18px #ffb54a00 } }
 .apoio-dica { margin-top: 1rem; font-size: 1rem; opacity: .8 }
 .apoio-dica.ok { color: var(--ambar); opacity: 1 }
-/* quem criou: foto recortada sobre uma luz quente */
+/* quem criou: foto sobre uma luz quente */
 .s-criador { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(2rem, 6vw, 6rem); align-items: center; max-width: 1180px; margin: 0 auto }
 .criador-foto { position: relative; margin: 0; justify-self: center; width: min(380px, 100%) }
 .criador-foto::before { content: ""; position: absolute; inset: 14% 4% 8%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, #f2703a59, #f2703a00); filter: blur(18px) }
-.criador-foto img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(90deg, #0000, #000 14%); mask-image: linear-gradient(90deg, #0000, #000 14%) }
+.criador-foto img { display: block; width: 100%; height: auto; border-radius: 18px }
 .criador-texto h2 { font-size: clamp(2.3rem, 5vw, 3.9rem); line-height: 1.02 }
 .criador-texto p { font-size: 1.08rem }
 .selos { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.4rem 0 1.8rem; padding: 0 }
