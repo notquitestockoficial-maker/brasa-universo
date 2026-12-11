@@ -533,6 +533,49 @@ body {transition: background-color .6s}
 #cmd-interact,#cmd-dodge,#adventure-action {position:absolute;bottom:calc(100% + .4rem);left:50%;transform:translateX(-50%);white-space:nowrap}
 @media(pointer:coarse){#adventure-joystick {margin-bottom:3.4rem}}
 @media(max-width:520px){.adv-action-deck {width:max-content}.adv-action-deck button kbd {display:none}}
+.adv-action-deck.adventure-deck-context {display:flex; width:max-content; max-width:100%; padding:.22rem; background:#1b121bf0}
+.adventure-deck-context :is(#cmd-interact,#cmd-dodge,#adventure-action) {position:static; transform:none; white-space:normal}
+.adventure-deck-context:not(.skill-hud) button {background:#ffc981; color:#21120e; border-color:#fce5bb}
+.adventure-deck-context.skill-hud button {min-width:48px; padding:.38rem .45rem; font-size:1.15rem}
+.adventure-deck-context.skill-hud button kbd {font-size:.64rem}
+.bedroom-controls {
+  position:absolute; z-index:6; inset:auto .65rem max(.7rem,env(safe-area-inset-bottom));
+  display:flex; flex-wrap:wrap; justify-content:center; gap:.38rem;
+  pointer-events:none;
+}
+.bedroom-controls button {
+  min-height:44px; padding:.45rem .7rem; pointer-events:auto;
+  font-size:.85rem; font-weight:700;
+}
+.bedroom-controls .soft {background:#251b30; border-color:#d4a98675; color:#fff0de}
+.bedroom-controls .primary {background:#ffc981; color:#21120e}
+.bedroom-dialog {
+  width:min(24rem,calc(100% - 1.5rem));
+  max-height:calc(100dvh - 1.5rem); padding:1rem 1.25rem;
+  background:#201824; border:1px solid #754b3f; border-radius:1rem;
+}
+.bedroom-dialog h3 {margin:.15rem 0 .7rem}
+.bedroom-dialog img {display:block; width:auto; max-width:100%; max-height:48dvh; margin:auto; border-radius:.3rem}
+.bedroom-dialog p {margin:.65rem 0 .8rem}
+.bedroom-dialog button {min-height:44px}
+.brasa-weapon-notice {
+  position:absolute; z-index:5; left:max(.8rem,env(safe-area-inset-left)); bottom:1rem;
+  display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.65rem;
+  width:min(18rem,calc(100% - 1.6rem)); padding:.65rem .75rem;
+  border:1px solid #c88f55; border-radius:.65rem; background:#231820f2; color:#ffead6;
+  box-shadow:0 .3rem 1.4rem #0007; pointer-events:none;
+}
+.brasa-weapon-notice img {width:3.15rem; height:3.9rem; object-fit:cover; border-radius:.35rem}
+.brasa-weapon-notice strong {color:#ffd094; font-size:.94rem}
+.brasa-weapon-notice dl {margin:.22rem 0 0; font-size:.82rem; line-height:1.37}
+.brasa-weapon-notice dl div {display:flex; justify-content:space-between; gap:.65rem}
+.brasa-weapon-notice dd {margin:0; font-weight:700}
+@media(max-width:690px) {
+  .brasa-weapon-notice {top:4.1rem; bottom:auto}
+}
+@media(pointer:coarse) {
+  .adventure-stage[data-zone=quarto] #adventure-joystick {margin-bottom:5.35rem}
+}
 .outfit-access {margin:-.25rem 0 .2rem;color:var(--muted);font-size:.83rem;line-height:1.45}
 #adventure-stage #adventure-inv-toggle {left:max(.8rem,env(safe-area-inset-left));right:auto}
 #adventure-stage #adventure-pause {right:calc(max(.8rem,env(safe-area-inset-right)) + 3.3rem)}

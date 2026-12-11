@@ -1,8 +1,6 @@
 // Motor 3D realista da capsula: mesma montagem por grupos da versao 2.5D (cor e "dado" por ponto),
 // mas com material fisico, LED que emite luz de verdade, vidro com reflexo e luzes pontuais quentes.
-import * as T from 'three';
-
-export function criarMotor(pivo) {
+export function criarMotor(pivo, T) {
   const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), NL = 12;
   let semente = 11;
   const rnd = () => (semente = semente * 16807 % 2147483647) / 2147483647, entre = (a, b) => a + (b - a) * rnd(), mix = (a, b, k) => a + (b - a) * k, lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = u => { u = lim(u); return u * u * (3 - 2 * u); };

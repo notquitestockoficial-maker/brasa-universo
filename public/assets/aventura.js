@@ -2,6 +2,7 @@ import * as T from './three/three.module.js';
 import { createLucas } from './lucas-model.js';
 import { criarCacadores, criarCorvo, criarFregueses } from './brasa-elenco-adaptado.js';
 import { criarFerreiro, criarGuardiao } from './brasa-modelos-serie.js';
+import { createBedroom } from './quarto-lucas.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -95,6 +96,55 @@ const CMD_BUTTONS = {
   interact: ui.cmdInteract,
 };
 
+const bedroomDetails = {
+  desenho: { title: 'Desenho do Lucas', text: 'Um personagem de capuz desenhado no papel.' },
+  avental: { title: 'Avental da padaria', text: 'O avental do trabalho onde Lucas juntou dinheiro para a cápsula.' },
+  formatura: { title: 'Chapéu de formatura', text: 'O capelo com o cordão dourado da formatura do Lucas.' },
+};
+const bedroomControls = document.createElement('div');
+bedroomControls.className = 'bedroom-controls';
+bedroomControls.setAttribute('role', 'group');
+bedroomControls.setAttribute('aria-label', 'Objetos do quarto');
+bedroomControls.hidden = true;
+ui.stage.append(bedroomControls);
+for (const [id, label] of [['desenho','Desenho'],['formatura','Chapéu'],['avental','Avental'],['capsula','Entrar na cápsula']]) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = id === 'capsula' ? 'primary' : 'soft';
+  button.textContent = label;
+  button.addEventListener('click', () => inspectBedroom(id));
+  bedroomControls.append(button);
+}
+
+const bedroomDialog = document.createElement('dialog');
+bedroomDialog.className = 'bedroom-dialog';
+bedroomDialog.setAttribute('aria-labelledby', 'bedroom-object-title');
+bedroomDialog.innerHTML = `<h3 id="bedroom-object-title"></h3>
+  <img alt="Desenho em papel de uma figura de capuz, com olhos dourados" hidden>
+  <p></p><form method="dialog"><button class="soft">Fechar</button></form>`;
+ui.stage.append(bedroomDialog);
+bedroomDialog.addEventListener('close', () => ui.canvas.focus({preventScroll:true}));
+
+const weaponNotice = document.createElement('aside');
+weaponNotice.className = 'brasa-weapon-notice';
+weaponNotice.setAttribute('aria-live', 'polite');
+weaponNotice.hidden = true;
+ui.stage.append(weaponNotice);
+let weaponNoticeTimer = 0;
+
+function hideWeaponNotice() {
+  clearTimeout(weaponNoticeTimer);
+  weaponNotice.hidden = true;
+}
+
+function showWeaponNotice() {
+  const item = ITEM_DB.adaga_enferrujada;
+  weaponNotice.innerHTML = `<img src="/assets/codice/adaga-enferrujada.webp" alt="">
+    <div><strong>${item.name}</strong><dl>${item.attributes.map(([label, value]) =>
+    `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></div>`;
+  weaponNotice.hidden = false;
+}
+
 const MOVE_KEYS = {
   KeyW: 'up',
   ArrowUp: 'up',
@@ -118,7 +168,9 @@ const CMD_KEYS = {
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const MAX_SLOTS = 12;
-const FOREST_BRANCH = new T.Vector3(-2.13, 3.28, -14.96);
+const FOREST_CHEST = new T.Vector3(-2.72, 0, -6.75);
+const FOREST_CHEST_APPROACH = new T.Vector3(-1.56, 0, -5.62);
+const FOREST_BRANCH = new T.Vector3(-2.11, 5.09, -14.95);
 const FOREST_LANDING = new T.Vector3(.52, 0, -15.8);
 
 // ---------- Audio Synth ----------
@@ -178,6 +230,7 @@ const ITEM_DB = {
     id: 'adaga_enferrujada',
     name: 'Adaga Enferrujada',
     tag: 'Arma',
+    attributes: [['Classe', 'Básico'], ['Dano', '3'], ['Valor', 'R$ 2']],
     desc: 'Lâmina inicial encontrada no baú da Floresta de Cinzas (Ep 2). Pode receber a Marca de Brasa.',
   },
   presa_cinzas: {
@@ -212,10 +265,17 @@ const PHASES = [
     id: 'ep2',
     chapterLabel: 'Fase 1 de 3 · Episódio 02',
     zoneTitle: 'Floresta de Cinzas',
-    startCheckpoint: 'Entrada na Floresta',
+    startCheckpoint: 'Quarto do Lucas',
     startWorld: 'quarto',
-    startPos: { x: 0, z: 3.4, yaw: Math.PI },
+    startPos: { x: -1.74, z: 3.48, yaw: Math.PI },
     steps: [
+      {
+        id: 'ep2_explore_bedroom',
+        type: 'walk',
+        world: 'quarto',
+        bedroom: true,
+        objective: 'Explore o quarto do Lucas. Use a cápsula quando quiser entrar no Brasa.',
+      },
       {
         id: 'ep2_intro_classe',
         type: 'sequence',
@@ -233,11 +293,9 @@ const PHASES = [
           { role: 'info', text: 'Inventário: 0/12' },
         ],
         choreography: {
-          duration: 3.5,
+          duration: 4.65,
           kind: 'capsula',
           pose: 'olhar',
-          camOffset: [3.3, 2.7, 8],
-          lookOffset: [0, 2.2, 0],
         },
       },
       {
@@ -252,7 +310,7 @@ const PHASES = [
         cutTitle: 'Trilha ao Entardecer',
         cutCopy: 'Estrada de pedras entre a mata dourada. Siga passo a passo até o baú coberto de musgo adiante.',
         shot: 'Plano Aberto · Estrada de Pedras',
-        objective: 'Avance [Enter] para iniciar a caminhada na trilha.',
+        objective: 'Lucas desperta na Floresta de Cinzas.',
         pos: [
           { role: 'lucas', text: 'Centro: Lucas' },
           { role: 'info', text: 'Frente: Baú de Musgo' },
@@ -267,17 +325,18 @@ const PHASES = [
         id: 'ep2_walk_chest',
         type: 'walk',
         world: 'floresta',
-        targetPos: { x: 0, z: -6.5 },
-        reach: 2.3,
+        targetPos: FOREST_CHEST_APPROACH,
+        reach: 1.85,
+        commandLabel: 'Abrir baú',
         cut: 'c03-bau',
         cutTag: 'Exploração · Ep 2',
         cutTitle: 'O Baú Coberto de Musgo',
         cutCopy: 'Guie Lucas pela estrada de pedra com WASD ou setas até o brilho dourado do baú.',
         shot: 'Plano Sequência · Caminhada',
-        objective: 'Caminhe até o baú coberto de musgo na trilha.',
+        objective: 'Caminhe até o baú coberto de musgo junto às raízes da árvore.',
         pos: [
           { role: 'lucas', text: 'Trilha: Lucas' },
-          { role: 'info', text: 'Meta: Baú (-6.5m)' },
+          { role: 'info', text: 'Meta: Baú junto às raízes' },
         ],
       },
       {
@@ -298,21 +357,22 @@ const PHASES = [
           { role: 'dagger', text: 'Centro: Baú (Adaga)' },
         ],
         choreography: {
-          duration: 2.35,
+          duration: 3.35,
           kind: 'chestReveal',
           pose: 'sacar',
           camOffset: [3.2, 2.3, 4.4],
           lookOffset: [0, 1.5, -0.8],
           onStart(ctx) {
-            ctx.nudgeLucas(-.9,0,-4.8,Math.PI);
             ctx.openChest();
           },
           onEnd(ctx) {
             ctx.hideProp('chestReveal');
+            world.props.chestLight.intensity = 0;
             ctx.addInventory('adaga_enferrujada', 1);
             ctx.addAbility('Golpe com Adaga');
             ctx.setEquipment('rusty');
             sfx.loot();
+            weaponNoticeTimer = setTimeout(hideWeaponNotice, 3200);
           },
         },
         checkpointAfter: 'Baú · Adaga Enferrujada',
@@ -326,7 +386,7 @@ const PHASES = [
         cut: 'c04-lobo-surge',
         cutTag: 'Ameaça · Ep 2',
         cutTitle: 'Algo espreita sob o galho',
-        cutCopy: 'Avance pela estrada de pedras em direção ao galho baixo onde o Lobo de Cinzas bloqueia o caminho.',
+        cutCopy: 'Avance pela trilha até a árvore de galho alto. O Lobo de Cinzas bloqueia o caminho.',
         shot: 'Plano Aberto · Clareira',
         objective: 'Avance até a sombra do galho diante do Lobo.',
         pos: [
@@ -390,6 +450,7 @@ const PHASES = [
         choreography: {
           duration: 1.7,
           kind: 'branchThrow',
+          onStart() { pivot.position.y = 0; },
         },
         checkpointAfter: 'Adaga cravada no galho',
       },
@@ -421,7 +482,7 @@ const PHASES = [
           },
           onMid(ctx) {
             const landing = world.thrownDagger.position;
-            ctx.nudgeLucas(landing.x, FOREST_BRANCH.y - .1, landing.z, Math.PI * .62);
+            ctx.nudgeLucas(landing.x, FOREST_BRANCH.y + .12, landing.z, Math.PI * .62);
             updateCamera(0);
             ctx.hideEmbeddedDagger();
             ctx.setEquipment('rusty');
@@ -1117,6 +1178,7 @@ const state = {
   cameraMode: 'auto',
   slowMo: false,
   wolfSoldInXp: false,
+  didJump: false,
   hitsTakenTotal: 0,
   choreo: null,
 };
@@ -1402,6 +1464,7 @@ function buildWorld(worldId) {
   const materials = new Map();
   const forestTextures = [];
   const occluders = [];
+  let bedroom = null;
   const geometries = {
     box: new T.BoxGeometry(1, 1, 1),
     cone: new T.ConeGeometry(1, 1, 5),
@@ -1412,6 +1475,7 @@ function buildWorld(worldId) {
     ring: new T.TorusGeometry(1, 0.07, 8, 26),
     blade: new T.ConeGeometry(0.08, 0.52, 4),
     daggerBlade: new T.ConeGeometry(0.11, 0.65, 4),
+    chestTop: new T.CylinderGeometry(.53, .53, 1.45, 12, 1, false, 0, Math.PI),
   };
 
   function makeMat(color, lit = false) {
@@ -1524,10 +1588,22 @@ function buildWorld(worldId) {
     const branchTree=addStatic('trunk',0x6b4e38,[-4.3,4.4,-15],[.85,9.2,.85]);
     branchTree.material.map=barkTex;
     occluders.push(branchTree);
-    const branch = addStatic('trunk', 0x7d5d42, [-2.35, 3.1, -15.0], [0.34, 4.4, 0.34]);
-    branch.rotation.z = -1.38;
+    const branchStart = new T.Vector3(-4.61, 4.5, -15.19);
+    const branchEnd = new T.Vector3(-.43, 5.09, -14.81);
+    const branchDirection = branchEnd.clone().sub(branchStart);
+    const branch = addStatic('trunk', 0x7d5d42, branchStart.clone().lerp(branchEnd,.5).toArray(), [.34, branchDirection.length(), .34]);
+    branch.quaternion.setFromUnitVectors(new T.Vector3(0,1,0), branchDirection.normalize());
+    branch.material.map = barkTex;
     occluders.push(addStatic('sphere', 0x456e3f, [-4.3,10.1,-15], [2.7,2.2,2.5]));
     occluders.push(addStatic('sphere', 0x58854b, [-4,4.8,-15.5], [.83,.48,.68]));
+    const chestTree = addStatic('trunk', 0x67523c, [-4.15, 4.45, -7.42], [.84, 9.1, .83]);
+    chestTree.material.map = barkTex;
+    occluders.push(chestTree);
+    for (const z of [-8.23, -7.39, -6.61]) {
+      const root = addStatic('trunk', 0x554332, [-3.86,.19,z], [.22,1.12,.24]);
+      root.rotation.z = -1.34;
+      root.rotation.x = z + 7.39;
+    }
   } else if (['vila','forja','perseguicao'].includes(worldId)) {
     for (let i = 0; i < 10; i++) {
       const side = i % 2 ? 1 : -1;
@@ -1647,57 +1723,52 @@ function buildWorld(worldId) {
   }
 
   if (worldId === 'quarto') {
-    roadMesh.visible=false;
-    addStatic('box',0x3f2d4d,[0,3,-4.5],[15,6, .3]);
-    addStatic('box',0x382942,[-7,3,1],[.3,6,11]);
-    addStatic('box',0x453449,[7,3,1],[.3,6,11]);
-    addStatic('box',0x20253f,[-2.85,3.55,-4.31],[5.2,2.83,.13]);
-    addStatic('box',0x66526d,[-2.85,3.55,-4.20],[.13,2.83,.14]);
-    addStatic('box',0x66526d,[-2.85,3.55,-4.20],[5.2,.13,.14]);
-    addStatic('sphere',0xe7d7b0,[-4.21,4.38,-4.20],[.44,.44,.06],true);
-    addStatic('box',0x9a6547,[-2.85,5.12,-3.99],[6.3,.08,.12]);
-    for (const side of [-1,1]) {
-      for (let i = 0; i < 6; i++) {
-        const x = -2.85 + side * (2.1 + i * .17);
-        addStatic('box', i % 2 ? 0x692d3e : 0x803244, [x,3.13,-3.91], [.19,3.9,.22]);
+    roadMesh.visible = false;
+    bedroom = createBedroom(T, group, addStatic, makePropGroup);
+  } else if (worldId === 'floresta') {
+    const chest = makePropGroup('chest', FOREST_CHEST.x, FOREST_CHEST.z);
+    chest.part('box', 0x553a2a, [0,.35,0], [1.44,.69,1.04]);
+    for (const y of [.13,.34,.55]) {
+      chest.part('box', y === .34 ? 0x754a2d : 0x8a603a, [0,y,.529], [1.43,.185,.075]);
+    }
+    const lid = new T.Group();
+    lid.position.set(0,.7,-.53);
+    const curvedLid = chest.part('chestTop', 0x825433, [0,0,.53], [.84,1,1.05]);
+    curvedLid.rotation.z = Math.PI / 2;
+    lid.add(curvedLid);
+    for (const x of [-.51,.51]) {
+      chest.part('box', 0x47443e, [x,.35,.581], [.128,.67,.035]);
+      for (const y of [.13,.35,.56]) chest.part('sphere', 0x9f9579, [x,y,.605], [.027,.026,.018]);
+      for (let segment = 0; segment < 9; segment++) {
+        const angle = (segment + .5) / 9 * Math.PI;
+        const strap = chest.part('box', 0x49453d, [x,.451*Math.sin(angle),.53+.566*Math.cos(angle)], [.14,.034,.21]);
+        strap.rotation.x = -Math.PI / 2 - angle;
+        lid.add(strap);
       }
     }
-    addStatic('box',0x78505d,[4,.5,-2.6],[4.4,1,2]);
-    addStatic('box',0xd1b4a0,[4,1.06,-2.6],[4.3,.26,1.95]);
-    addStatic('box',0x957080,[5.43,1.29,-2.6],[.88,.22,1.43]);
-    addStatic('sphere',0x6f3347,[0,.038,-.7],[3.25,.035,1.86]);
-    const pod = makePropGroup('capsula',0,-.7);
-    pod.part('sphere',0x463047,[0,.83,0],[2.15,.78,1.17]);
-    pod.part('sphere',0x211729,[0,1.06,0],[1.9,.47,1.03]);
-    pod.part('sphere',0xbc5447,[0,1.11,.02],[1.56,.14,.73]);
-    for (const side of [-1,1]) {
-      pod.part('box',0xce5740,[side*1.5,.4,.84],[.54,.2,.17],true);
-      pod.part('box',0xf7a358,[side*1.28,1.05,.89],[.82,.08,.1],true);
+    for (const [x,y,z,w] of [[-.29,.44,.54,.23],[.12,.43,.64,.29],[.35,.36,.85,.17],[-.66,.39,.75,.149]]) {
+      lid.add(chest.part('rock', 0x697841, [x,y,z], [w,.037,.14]));
     }
-    const lid = new T.Group();
-    lid.position.set(0,1.2,-.64);
-    lid.add(pod.part('sphere',0x776390,[0,.28,.55],[2.02,.56,1.04]));
-    lid.add(pod.part('box',0xff8d54,[0,.02,1.4],[3.4,.08,.12],true));
-    pod.group.add(lid);
-    props.podLid=lid;
-    pod.group.add(new T.PointLight(0xff7343,21,8));
-  } else if (worldId === 'floresta') {
-    const chest = makePropGroup('chest', 0, -6.5, true);
-    chest.part('box', 0x775035, [0, 0.42, 0], [1.3, 0.78, 1.04]);
-    const lid = new T.Group();
-    lid.position.set(0,.86,-.48);
-    lid.add(chest.part('box',0x946744,[0,.05,.48],[1.37,.22,1.1]));
-    lid.add(chest.part('box',0x617447,[0,.17,.5],[1.12,.1,.83]));
     chest.group.add(lid);
-    const reveal = makePropGroup('chestReveal',0,-6.5,false);
-    reveal.part('daggerBlade',0xbaa48d,[0,.37,0],[1,1.45,1],true);
-    reveal.part('box',0xe29242,[0,-.08,0],[.46,.08,.11],true);
-    reveal.part('box',0x694332,[0,-.25,0],[.11,.31,.11]);
+    const reveal = makePropGroup('chestReveal',FOREST_CHEST.x,FOREST_CHEST.z,false);
+    reveal.part('daggerBlade',0xa38262,[0,.38,0],[1.54,1.48,.5]);
+    reveal.part('daggerBlade',0xb6aba0,[.055,.38,.008],[.69,1.47,.44]);
+    for (const [x,y,z] of [[-.038,.29,.064],[.03,.43,.056],[-.02,.55,.038]]) {
+      reveal.part('rock',0x894927,[x,y,z],[.038,.073,.019]);
+    }
+    reveal.part('box',0x91633e,[0,-.08,0],[.43,.075,.12]);
+    reveal.part('box',0x593328,[0,-.25,0],[.1,.31,.092]);
+    for (let i=0;i<4;i++) reveal.part('box',0x9a734d,[0,-.17-i*.058,0],[.108,.018,.1]);
+    const chestLight = new T.PointLight(0xffa448,0,4);
+    chestLight.position.set(0,1,0);
+    chest.group.add(chestLight);
+    props.chestLight = chestLight;
     const fire = makePropGroup('wolfFire',0,0,false);
     fire.part('sphere',0xff7929,[0,0,0],[.29,.29,.5],true);
     fire.part('sphere',0xffd16e,[0,0,.2],[.19,.19,.24],true);
     fire.group.add(new T.PointLight(0xff7729,7,4));
-    chest.part('box', 0xdfac58, [0.66, 0.57, 0], [0.09, 0.24, 0.22], true);
+    chest.part('box', 0xc19656, [0,.52,.596], [.24,.24,.06]);
+    chest.part('box', 0x322920, [0,.5,.634], [.047,.102,.023]);
     props.chestLid = lid;
 
     const wolf = makePropGroup('wolf', 0, -17.2, false);
@@ -1820,6 +1891,7 @@ function buildWorld(worldId) {
     group,
     ring,
     props,
+    bedroom,
     cast,
     animated,
     occluders,
@@ -1831,6 +1903,7 @@ function buildWorld(worldId) {
     fogNear: pal.fogNear,
     fogFar: pal.fogFar,
     dispose() {
+      bedroom?.dispose();
       for (const actor of Object.values(cast)) actor.dispose();
       if (backdrop) for (const resource of Object.values(backdrop)) resource.dispose();
       for (const texture of forestTextures) texture.dispose();
@@ -1867,6 +1940,43 @@ function loadWorld(worldId, force = false) {
   state.currentWorld = worldId;
   ui.stage.dataset.zone = worldId === 'forja' ? 'vila' : worldId === 'corvo' ? 'mina' : worldId;
 }
+
+function inspectBedroom(id) {
+  if (!currentStep()?.bedroom || paused || bedroomDialog.open || !ui.invOverlay.hidden) return;
+  pressedMoves.clear();
+  if (id === 'capsula') {
+    enterStep(state.stepIndex + 1);
+    ui.canvas.focus({preventScroll:true});
+    return;
+  }
+  const detail = bedroomDetails[id];
+  if (!detail) return;
+  bedroomDialog.querySelector('h3').textContent = detail.title;
+  bedroomDialog.querySelector('p').textContent = detail.text;
+  const drawing = bedroomDialog.querySelector('img');
+  drawing.hidden = id !== 'desenho';
+  if (!drawing.hidden) drawing.src = world.bedroom.drawingUrl;
+  bedroomDialog.showModal();
+}
+
+const bedroomRay = new T.Raycaster();
+const bedroomPointer = new T.Vector2();
+ui.canvas.addEventListener('click', event => {
+  if (!currentStep()?.bedroom || paused || !world?.bedroom) return;
+  const bounds = ui.canvas.getBoundingClientRect();
+  bedroomPointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1,
+    1 - (event.clientY - bounds.top) / bounds.height * 2);
+  bedroomRay.setFromCamera(bedroomPointer, camera);
+  const points = world.bedroom.points;
+  const hit = bedroomRay.intersectObjects(points.map(point => point.mesh), true)[0];
+  for (let part = hit?.object; part; part = part.parent) {
+    const point = points.find(entry => entry.mesh === part);
+    if (point) {
+      inspectBedroom(point.id);
+      return;
+    }
+  }
+});
 
 // ---------- UI Rendering ----------
 function renderTopbar() {
@@ -1953,23 +2063,46 @@ function clearBlinkingButtons() {
   }
 }
 
+function nearWalkTarget(step) {
+  return Boolean(step?.targetPos && Math.hypot(
+    pivot.position.x - step.targetPos.x, pivot.position.z - step.targetPos.z
+  ) <= (step.reach || 2.5));
+}
+
+const skillSymbols = { jump: '↑', attack: '⚔', mark: '✦', wire: '◇' };
+let walkTargetInReach = false;
 function renderActionDeck(activeCmd = null) {
   clearBlinkingButtons();
-  const label = currentStep()?.commandLabel;
-  ui.cmdAttack.firstChild.textContent = (activeCmd==='attack' && label ? label : 'Atacar')+' ';
-  ui.cmdJump.firstChild.textContent = (activeCmd==='jump' && label ? label : 'Pular')+' ';
-  for (const [command, button] of Object.entries(CMD_BUTTONS)) button.hidden = command !== activeCmd;
-
-  for (const command of ['jump','attack','mark','wire']) {
-    CMD_BUTTONS[command].hidden=false;
-    CMD_BUTTONS[command].disabled=state.mode==='WALK' ? !canUseFieldSkill(command) : command!==activeCmd;
+  const step = currentStep();
+  const walking = state.mode === 'WALK' && !step?.bedroom;
+  walkTargetInReach = walking && nearWalkTarget(step);
+  const teachingJump = walking && world && !state.didJump && state.equipment === 'none' && !fieldAction;
+  const skillHud = walking && !walkTargetInReach && !teachingJump;
+  const prompt = activeCmd || (walkTargetInReach ? 'interact' : teachingJump ? 'jump' : null);
+  const labels = {
+    story: 'Avançar',
+    dodge: 'Esquivar',
+    jump: 'Pular',
+    attack: 'Atacar',
+    mark: walking && !fieldMark ? 'Marca de Brasa' : 'Ir até a adaga',
+    wire: 'Fio de Brasa',
+    interact: step?.id === 'ep2_open_chest' ? 'Abrir baú' : step?.commandLabel || 'Interagir',
+  };
+  if (activeCmd && step?.commandLabel) labels[activeCmd] = step.commandLabel;
+  let shown = false;
+  for (const [command, button] of Object.entries(CMD_BUTTONS)) {
+    const skill = skillHud && skillSymbols[command] && canUseFieldSkill(command);
+    button.hidden = command !== prompt && !skill;
+    button.disabled = false;
+    button.firstChild.textContent = (skill ? skillSymbols[command] : labels[command]) + ' ';
+    button.setAttribute('aria-label', labels[command]);
+    button.title = labels[command];
+    shown ||= !button.hidden;
   }
-  ui.cmdMark.firstChild.textContent = state.mode==='WALK' && !fieldMark ? 'Marcar terreno ' : 'Ir p/ Adaga ';
-  if (activeCmd && CMD_BUTTONS[activeCmd]) {
-    const btn = CMD_BUTTONS[activeCmd];
-    btn.hidden = false;
-    btn.classList.add('is-blinking');
-  }
+  ui.deck.hidden = !shown;
+  ui.deck.classList.toggle('skill-hud', skillHud);
+  ui.deck.classList.add('adventure-deck-context');
+  if (activeCmd) CMD_BUTTONS[activeCmd]?.classList.add('is-blinking');
 }
 
 function renderInventoryModal() {
@@ -2001,7 +2134,8 @@ function renderInventoryModal() {
   const sel = state.inventory.find((e) => e.id === state.selectedInvId) || state.inventory[0];
   if (sel) {
     const def = ITEM_DB[sel.id];
-    ui.invDetail.textContent = def ? `${def.name}: ${def.desc}` : sel.id;
+    const attributes = def?.attributes?.map(([name, value]) => `${name}: ${value}`).join(' · ');
+    ui.invDetail.textContent = def ? [def.name, attributes, def.desc].filter(Boolean).join(' · ') : sel.id;
   } else {
     ui.invDetail.textContent = 'Inventário vazio (0/12).';
   }
@@ -2064,7 +2198,6 @@ function buildContextHelpers() {
     },
     openChest() {
       if (world?.props.chestLid) world.props.chestLid.rotation.x = 0;
-      if (world?.props.chest) spawnBurst({ x: 0, y: 0.7, z: -6.5 }, 0xffcf6b);
     },
     hideProp(name) {
       if (world?.props[name]) world.props[name].visible = false;
@@ -2101,6 +2234,7 @@ function saveCheckpoint(name) {
     equipment: state.equipment,
     inventory: cloneDeep(state.inventory),
     abilities: [...state.abilities],
+    didJump: state.didJump,
     checkpointName: name,
     propsVisible: world
       ? Object.fromEntries(Object.entries(world.props).filter(([, v]) => v instanceof T.Object3D).map(([k, v]) => [k, v.visible]))
@@ -2124,6 +2258,7 @@ function restoreCheckpoint() {
   state.money = cp.money;
   state.inventory = cloneDeep(cp.inventory);
   state.abilities = [...cp.abilities];
+  state.didJump ||= cp.didJump;
   state.checkpointName = cp.checkpointName;
   state.choreo = null;
   setEquipment(cp.equipment);
@@ -2229,6 +2364,8 @@ function enterStep(idx) {
   state.stepIndex = idx;
   state.choreo = null;
   const step = phase.steps[idx];
+  bedroomControls.hidden = !step.bedroom;
+  if (!['ep2_open_chest','ep2_walk_wolf'].includes(step.id)) hideWeaponNotice();
 
   if (step.world && step.world !== state.currentWorld) {
     loadWorld(step.world);
@@ -2264,8 +2401,8 @@ function enterStep(idx) {
     ui.cut.classList.remove('is-acting', 'is-danger-beat');
     renderActionDeck(null);
     if (world?.ring) {
-      world.ring.position.set(step.targetPos.x, 0.06, step.targetPos.z);
-      world.ring.visible = true;
+      world.ring.visible = Boolean(step.targetPos);
+      if (step.targetPos) world.ring.position.set(step.targetPos.x, 0.06, step.targetPos.z);
     }
     say(step.objective);
   } else {
@@ -2280,7 +2417,7 @@ function enterStep(idx) {
     setFreezeGray(false);
     renderActionDeck(step.cmd === 'story' || step.automatic ? null : step.cmd);
     sfx.cue();
-    say(step.automatic ? step.objective : step.cutTitle + ' — siga o comando piscando!');
+    say(step.automatic || step.cmd === 'story' ? step.objective : step.cutTitle + ' — siga o comando piscando!');
   }
 
   renderTopbar();
@@ -2292,6 +2429,7 @@ function finishStepAndAdvance() {
   updateWireBeam(null, null, false);
   ui.cut.classList.remove('is-acting');
   if (!step) return;
+  if (step.cmd === 'jump') state.didJump = true;
   if (step.type === 'sequence' && step.checkpointAfter) {
     state.stepIndex += 1;
     saveCheckpoint(step.checkpointAfter);
@@ -2372,6 +2510,7 @@ function startFieldSkill(cmd) {
   }
 
   fieldAction={cmd,origin,target,elapsed:0};
+  renderActionDeck();
   if (cmd==='mark') {
     world.thrownDagger.visible=true;
     world.thrownDagger.rotation.set(0,0,Math.PI*.32);
@@ -2411,6 +2550,7 @@ function advanceFieldSkill(dt) {
   }
   if (t===1) {
     if (cmd==='mark') fieldMark=3;
+    if (cmd==='jump') state.didJump=true;
     if (cmd==='jump' || cmd==='wire') pivot.position.y=0;
     fieldAction=null;
     renderActionDeck();
@@ -2419,7 +2559,7 @@ function advanceFieldSkill(dt) {
 }
 
 function triggerCommand(cmd) {
-  if (paused || !state.running) return;
+  if (paused || !state.running || bedroomDialog.open) return;
   if (!ui.invOverlay.hidden) return;
   if (state.mode === 'PLAY_ACTION' || state.mode === 'DEAD' || state.mode === 'XP' || state.mode === 'FINISH') return;
 
@@ -2427,11 +2567,27 @@ function triggerCommand(cmd) {
   if (!step) return;
 
   if (state.mode === 'WALK') {
+    if (step.bedroom) {
+      if (cmd !== 'interact' && cmd !== 'story') return;
+      let nearest = null;
+      let distance = 2.45;
+      for (const point of world.bedroom.points) {
+        const d = Math.hypot(pivot.position.x - point.mesh.position.x, pivot.position.z - point.mesh.position.z);
+        if (d < distance) {
+          distance = d;
+          nearest = point.id;
+        }
+      }
+      if (nearest) inspectBedroom(nearest);
+      else say('Aproxime Lucas de um objeto ou use os botões do quarto.');
+      return;
+    }
     if (cmd === 'interact' || cmd === 'story') {
-      const dist = Math.hypot(pivot.position.x - step.targetPos.x, pivot.position.z - step.targetPos.z);
-      if (dist <= (step.reach || 2.5)) {
+      if (nearWalkTarget(step)) {
         sfx.ok();
         enterStep(state.stepIndex + 1);
+        const next = currentStep();
+        if (next?.id === 'ep2_open_chest') startChoreography(next);
       } else {
         say('Aproxime Lucas do círculo luminoso no caminho.');
       }
@@ -2453,8 +2609,7 @@ function triggerCommand(cmd) {
       say('Pressione Avançar [Enter] para continuar a cena.');
       return;
     }
-    const dmg = step.damage || 30;
-    applyDamage(dmg, 'Comando errado na sequência!');
+    if (state.dangerTotal > 0) applyDamage(step.damage || 30, 'Comando errado na sequência!');
   }
 }
 
@@ -2473,26 +2628,44 @@ function stepChoreography(dt) {
   }
 
   if (ch.kind === 'capsula') {
-    const open = T.MathUtils.smoothstep(t, .04, .34);
-    const walk = T.MathUtils.smoothstep(t, .25, .55);
-    const climb = T.MathUtils.smoothstep(t, .51, .74);
-    const close = T.MathUtils.smoothstep(t, .74, .94);
-    world.props.podLid.rotation.x = -1.35 * (open - close);
-    pivot.position.set(-1.73 * climb, 1.03 * climb, T.MathUtils.lerp(3.35, 1.23, walk) - 1.91 * climb);
+    const pod = world.bedroom.capsule.position;
+    const walk = T.MathUtils.smoothstep(t, 0, .49);
+    const climb = T.MathUtils.smoothstep(t, .50, .74);
+    const open = T.MathUtils.smoothstep(t, .01, .49);
+    const close = T.MathUtils.smoothstep(t, .75, 1);
+    const approachX = pod.x - .45;
+    const approachZ = pod.z + 1.35;
+    world.bedroom.poseCapsule(open - close, elapsed, t < .75);
+    pivot.position.set(T.MathUtils.lerp(c.startPosition.x, approachX, walk), .81 * climb,
+      T.MathUtils.lerp(c.startPosition.z, approachZ, walk) - 1.35 * climb);
+    yaw = t < .49 ? Math.atan2(approachX - c.startPosition.x, approachZ - c.startPosition.z) : Math.PI;
     pivot.rotation.z = Math.PI / 2 * climb;
-    if (t > .94 && !c.throwFired) {
+    if (t > .92 && !c.throwFired) {
       c.throwFired = true;
-      spawnBurst({ x: 0, y: 1.35, z: -.7 }, 0xff9a64);
+      spawnBurst({ x: pod.x, y: 1.35, z: pod.z }, 0xff9a64);
     }
-    return t > .25 && t < .6 ? 'andando' : 'olhar';
+    return t < .49 ? 'andando' : t < .73 ? 'olhar' : 'parado';
   }
   if (ch.kind === 'chestReveal') {
-    world.props.chestLid.rotation.x = -1.68 * T.MathUtils.smoothstep(t,.08,.44);
+    const walkIn = T.MathUtils.smoothstep(t,0,.25);
+    const walkOut = T.MathUtils.smoothstep(t,.84,1);
+    pivot.position.lerpVectors(c.startPosition,FOREST_CHEST_APPROACH,walkIn);
+    pivot.position.x += walkOut * 1.22;
+    pivot.position.z -= walkOut * .68;
+    yaw = t < .84 ? Math.atan2(FOREST_CHEST.x-pivot.position.x,FOREST_CHEST.z-pivot.position.z) : Math.PI * .68;
+    world.props.chestLid.rotation.x = -1.68 * T.MathUtils.smoothstep(t,.20,.52);
     const dagger = world.props.chestReveal;
-    dagger.visible = t>.28;
-    dagger.position.y = .65 + 1.35*T.MathUtils.smoothstep(t,.28,.74);
-    dagger.rotation.y = t*2.9;
-    return t>.75?'sacar':'olhar';
+    dagger.visible = t>.32 && t<.87;
+    dagger.position.y = .68 + 1.02*T.MathUtils.smoothstep(t,.32,.63);
+    dagger.rotation.y = .3 + t*1.17;
+    world.props.chestLight.intensity = 12 * T.MathUtils.smoothstep(t,.28,.56) * (1-walkOut);
+    if (!c.throwFired && t >= .52) {
+      c.throwFired = true;
+      spawnBurst(dagger.position,0xffcf6b);
+      showWeaponNotice();
+    }
+    if (t < .25 || t > .86) return 'andando';
+    return t > .69 ? 'sacar' : 'olhar';
   }
   if (ch.kind === 'wolfFire') {
     const wolf = world.props.wolf;
@@ -2707,10 +2880,10 @@ function frameForest(aim, position, portrait) {
   aim.set(pivot.position.x,pivot.position.y+2.13,pivot.position.z-.32);
 
   if (step?.id === 'ep2_open_chest') {
-    forestFocus.set(0,1.65,-6.5);
-    aim.lerp(forestFocus,.43);
-    aim.y = Math.max(2.28,aim.y);
-    spacing += .75;
+    forestFocus.set(FOREST_CHEST.x,1.43,FOREST_CHEST.z + .26);
+    aim.lerp(forestFocus,action==='chestReveal' ? .78 : .49);
+    spacing = portrait ? 7.1 : 5.55;
+    elevation = 1.7;
   } else if (action==='branchThrow' || action==='branchTeleport') {
     forestFocus.copy(FOREST_BRANCH);
     forestFocus.y += .3;
@@ -2726,9 +2899,9 @@ function frameForest(aim, position, portrait) {
 
   if (action==='branchStrike') side=portrait?.26:.82;
   if (pivot.position.y>1.3 && (action==='branchTeleport' || action==='branchStrike' || step?.id==='ep2_wolf_finish')) {
-    const altitude=T.MathUtils.smoothstep(pivot.position.y,1.3,3.18);
-    aim.y = T.MathUtils.lerp(aim.y,4.30+Math.max(0,pivot.position.y-FOREST_BRANCH.y)*.70,altitude);
-    spacing += 3.7*altitude;
+    const altitude=T.MathUtils.smoothstep(pivot.position.y,1.3,FOREST_BRANCH.y);
+    aim.y = T.MathUtils.lerp(aim.y,pivot.position.y+1.25,altitude);
+    spacing += 3.3*altitude;
     elevation = T.MathUtils.lerp(elevation,2.45,altitude);
   }
   position.set(aim.x+spacing*side,aim.y+elevation,aim.z+spacing*Math.sqrt(1-side*side));
@@ -2740,7 +2913,16 @@ function updateCamera(dt) {
   const desiredAim = look.set(pivot.position.x, pivot.position.y + 2.05, pivot.position.z - (portrait ? .65 : 2.1));
   const desiredPos = cameraDestination;
 
-  if (state.currentWorld==='floresta') {
+  if (world?.bedroom) {
+    const pod = world.bedroom.capsule.position;
+    if (c?.ch.kind === 'capsula') {
+      desiredAim.set(pod.x,1.73,pod.z + .18);
+      desiredPos.set(pod.x + 3.6,4.9,pod.z + (portrait ? 9.8 : 7.4));
+    } else {
+      desiredAim.set(pivot.position.x * (portrait ? .72 : .34),1.82,Math.min(.1,pivot.position.z - 1.55));
+      desiredPos.set(desiredAim.x + .11,portrait ? 6.9 : 6.2,desiredAim.z + (portrait ? 13 : 10.5));
+    }
+  } else if (state.currentWorld==='floresta') {
     frameForest(desiredAim,desiredPos,portrait);
   } else if (c && c.ch.camOffset) {
     const [ox, oy, oz] = c.ch.camOffset;
@@ -2857,7 +3039,7 @@ function tick(rawDt) {
     }
   }
 
-  if (paused || !ui.invOverlay.hidden) return;
+  if (paused || !ui.invOverlay.hidden || bedroomDialog.open) return;
   const nextStep=currentStep();
   if (state.mode === 'SEQUENCE' && (nextStep?.cmd === 'story' || nextStep?.automatic)) startChoreography(nextStep);
 
@@ -2893,17 +3075,24 @@ function tick(rawDt) {
     const dx = sideCam ? vert : horiz;
     const dz = sideCam ? -horiz : vert;
     if ((dx || dz) && (!fieldAction || fieldAction.cmd==='jump')) {
-      moving = true;
-      const spd = (5.8 * dt) / Math.hypot(dx, dz);
-      pivot.position.x = T.MathUtils.clamp(pivot.position.x + dx * spd, -4.3, 4.3);
-      pivot.position.z = T.MathUtils.clamp(pivot.position.z + dz * spd, -19.5, 5.4);
+      const room = world.bedroom;
+      const spd = ((room ? 4.4 : 5.8) * dt) / Math.hypot(dx, dz);
+      const x = T.MathUtils.clamp(pivot.position.x + dx * spd, room ? -6.05 : -4.3, room ? 6.05 : 4.3);
+      const z = T.MathUtils.clamp(pivot.position.z + dz * spd, room ? -3.75 : -19.5, room ? 4.6 : 5.4);
+      if (!room?.blocks(x,pivot.position.z)) {
+        moving ||= x !== pivot.position.x;
+        pivot.position.x = x;
+      }
+      if (!room?.blocks(pivot.position.x,z)) {
+        moving ||= z !== pivot.position.z;
+        pivot.position.z = z;
+      }
       yaw = Math.atan2(dx, dz);
 
     }
     const step = currentStep();
-    const nearby = step?.targetPos && Math.hypot(pivot.position.x-step.targetPos.x,pivot.position.z-step.targetPos.z) <= (step.reach || 2.5);
-    ui.cmdInteract.hidden = !nearby;
-    ui.cmdInteract.classList.toggle('in-reach', Boolean(nearby));
+    const nearby = nearWalkTarget(step);
+    if (nearby !== walkTargetInReach) renderActionDeck();
     const walkingPose=state.currentWorld==='mina' && currentStep()?.id==='ep3_walk_mine'?'furtivo':'andando';
     pose = advanceFieldSkill(dt) || (moving ? walkingPose : 'parado');
   }
@@ -2987,6 +3176,7 @@ function startGame() {
   state.selectedInvId = null;
   state.abilities = [];
   state.hitsTakenTotal = 0;
+  state.didJump = false;
   state.equipment = 'none';
   state.choreo = null;
   setEquipment('none');
@@ -3095,6 +3285,7 @@ function setPaused(value) {
   paused=value;
   pressedMoves.clear();
   pausePanel.hidden=!value;
+  bedroomControls.inert=value;
   pauseButton.setAttribute('aria-pressed',String(value));
   if (value) {
     releaseOutside();
@@ -3119,7 +3310,7 @@ document.addEventListener('visibilitychange',()=>{
   if (document.hidden && state.running && !paused) setPaused(true);
 });
 window.addEventListener('keydown', (e) => {
-  if (!state.running) return;
+  if (!state.running || bedroomDialog.open) return;
   if (e.code==='Escape' && ui.invOverlay.hidden) {
     e.preventDefault();
     if (!e.repeat) setPaused(!paused);
@@ -3127,6 +3318,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (paused) return;
   const activeTag = document.activeElement?.tagName;
+  if (activeTag === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
   if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
   if (document.querySelector('dialog[open]')) return;
 

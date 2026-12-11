@@ -8,8 +8,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { criarMotor } from './motor.src.js';
-import { criarCapsula } from './capsula.src.js';
+import { criarMotor } from '../../public/assets/capsula-motor.js';
+import { criarCapsula } from '../../public/assets/capsula-model.js';
 
 const $ = s => document.querySelector(s);
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, suave = u => { u = lim(u); return u * u * (3 - 2 * u); };
@@ -36,7 +36,7 @@ function iniciar(canvas, palco, modo) {
 
   const pivo = new T.Group(); cena.add(pivo);
   { lua.color.set(0x9fb0ff); lua.intensity = 1.4; cena.children.find(o => o.isHemisphereLight).color.set(0xffe2d2); }
-  const Motor = criarMotor(pivo), cap = criarCapsula(Motor), { U } = Motor;
+  const Motor = criarMotor(pivo, T), cap = criarCapsula(Motor), { U } = Motor;
 
   // ---------- sombra de contato no chao da trilha ----------
   { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
