@@ -1,455 +1,240 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#140d12">
-  <meta name="description" content="Entre na cápsula, explore os cenários da série de Kauaniversoo e aprenda a criar a sua própria animação no Estúdio Brasa.">
-  <title>BRASA — O universo de Lucas</title>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="codice-brasa.css">
-  <script defer src="app.js"></script>
-  <script defer src="profile.js"></script>
-  <script defer src="recompensas.js"></script>
-  <script defer src="codice-brasa.js"></script>
-  <script defer src="latest.js"></script>
-  <script type="module" src="assets/aventura.js"></script>
-  <script defer src="aventura-tela.js"></script>
-  <script type="module" src="assets/avatar3d.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRASA — A cápsula vai ler a sua vida</title>
+<meta name="description" content="No Brasa, ninguém escolhe a própria classe. A cápsula lê a sua vida e escolhe por você. Acompanhe o Lucas e descubra a sua.">
+<meta name="theme-color" content="#0c080b">
+<link rel="stylesheet" href="palco-3d.css">
 </head>
-<body class="intro-pending"><a class="skip" href="#cidade">Ir para o conteúdo</a>
-<header class="site-header">
-  <a class="brand" href="#main" aria-label="Brasa, início"><span class="ember" aria-hidden="true">✦</span> BRASA</a>
-  <nav aria-label="Navegação"><a href="#cidade">Guia</a><a href="#aventura">Jogar</a><a href="#episodios">Episódios</a><a href="#estudio">Estúdio</a><button id="profile-open" type="button">Entrar</button></nav>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+
+<header class="topo">
+  <a class="marca" href="/" aria-label="BRASA, voltar ao site"><canvas class="logo" data-logo="topo" width="300" height="80" aria-hidden="true"></canvas><span class="marca-texto">BRASA</span></a>
+  <nav aria-label="Seções">
+    <a href="#lucas">Lucas</a>
+    <a href="#referencias">Referências</a>
+    <a href="#assistir">Assistir</a>
+    <a class="nav-cta" href="/conta.html" data-abrir="conta">Entrar</a>
+  </nav>
 </header>
-<main id="main" tabindex="-1">
-  <section class="hero" aria-labelledby="titulo">
-    <h1 id="titulo" class="sr">Universo Brasa</h1>
-    <div class="portal-art" aria-hidden="true">
-      <img class="portal-poster" src="assets/abertura-vertical.jpg" width="720" height="1280" alt="" fetchpriority="high">
-      <video id="portal-video" playsinline preload="none" tabindex="-1"></video>
-    </div>
-    <div class="arrival-light" aria-hidden="true"></div>
-    <div class="intro-gate" id="intro-gate">
-      <div class="gate-box">
-        <span class="gate-ember" aria-hidden="true">✦</span>
-        <p class="gate-title">BRASA</p>
-        <p class="gate-sub">A cápsula está pronta para ler a sua vida.</p>
-        <button class="primary gate-enter" id="intro-enter" type="button"><span aria-hidden="true">🔊</span> Entrar em Brasa</button>
-        <div class="gate-links"><button class="gate-link" id="intro-mute" type="button">Entrar sem som</button><span aria-hidden="true">·</span><button class="gate-link" id="intro-skip" type="button">Pular abertura</button></div>
-      </div>
-    </div>
-    <button class="soft sound-toggle" id="sound-toggle" type="button" hidden><span aria-hidden="true">🔊</span> Ativar som</button>
-    <button class="soft skip-sequence" id="skip-sequence" type="button" aria-label="Pular abertura"><span aria-hidden="true">⌄</span></button>
-    <p id="sequence-status" class="sr" role="status"></p>
-  </section>
-  <section id="cidade" class="city-section" aria-labelledby="cidade-titulo">
-    <aside class="player-banner wrap" id="player-banner" hidden aria-label="Seu personagem">
-      <img class="pb-face" alt="" width="88" height="88">
-      <div><p class="pb-kicker">Jogador</p><p class="pb-name"></p><p class="pb-meta">Classe <b class="pb-class"></b></p><p class="pb-desc"></p></div>
-    </aside>
-    <div class="section-intro wrap">
-      <p class="eyebrow">Universo Brasa</p>
-      <h2 id="cidade-titulo" tabindex="-1">Guia jogável</h2>
-      <p>Siga Lucas em 12 cenas dos três primeiros episódios. Observe cada trecho para responder e avançar na história.</p>
-    </div>
-    <div class="guide-shell wrap">
-      <div class="guide-toolbar">
-        <div class="locations" role="group" aria-label="Áreas do guia">
-          <button type="button" aria-pressed="true" data-area="vida-real">Vida real</button>
-          <button type="button" aria-pressed="false" data-area="floresta">Floresta</button>
-          <button type="button" aria-pressed="false" data-area="vila">Vila</button>
-          <button type="button" aria-pressed="false" data-area="missoes">Missões</button>
-          <button type="button" id="codice-open" aria-pressed="false" aria-controls="codice-brasa">Códice RPG</button>
-        </div>
-        <div class="guide-progress">
-          <span id="guide-count">0 de 12 marcos</span>
-          <progress id="guide-meter" aria-label="Progresso do guia" value="0" max="12"></progress>
-        </div>
-      </div>
-      <section class="codice-brasa" id="codice-brasa" aria-labelledby="codice-title" hidden>
-        <h3 id="codice-title">Códice de Brasa</h3>
-        <p>Fichas dos episódios 1 a 4. Consulte os personagens, suas técnicas e o que Lucas descobre pelo caminho.</p>
-        <div class="codice-toolbar">
-          <div id="codice-categories" role="group" aria-label="Categorias do códice"></div>
-          <label>Buscar no códice <input id="codice-search" type="search" placeholder="Ex. Corvo ou Brasa Viva"></label>
-        </div>
-        <p id="codice-count" role="status"></p>
-        <div id="codice-grid" class="codice-grid"></div>
-      </section>
-      <div class="city" data-scene="vida-real" data-media="escola">
-        <div class="stage-art" aria-hidden="true">
-          <img class="place-image" id="place-image" src="assets/guia/escola.webp" width="850" height="1512" alt="" loading="lazy">
-          <img class="place-loop" id="place-loop" width="480" height="854" alt="">
-        </div>
-        <div class="map-controls" id="guide-scene">
-          <div class="place-info">
-            <p class="chapter" id="place-label">Capítulo 01</p>
-            <h3 id="place-name" tabindex="-1">Os dias na escola</h3>
-            <p id="place-copy">Antes de conhecer Brasa, Lucas era alvo de piadas dos colegas.</p>
-            <a class="inline" id="place-episode" href="#ep1">Ver episódio 1 ↗</a>
-          </div>
-          <div class="guide-action">
-            <p class="chapter" id="guide-step">Marco 01 de 12</p>
-            <h4 id="guide-prompt" tabindex="-1">Como Lucas reage quando riem dele na escola?</h4>
-            <div id="guide-options" class="guide-options" role="group" aria-labelledby="guide-prompt"></div>
-            <p id="guide-feedback" class="guide-feedback" role="status" aria-live="polite"></p>
-          </div>
-        </div>
-        <section id="guide-journal" class="guide-journal" aria-labelledby="journal-title" hidden>
-          <div class="journal-main">
-            <h3 id="journal-title" tabindex="-1">Diário de missões</h3>
-            <div id="journal-episodes" class="journal-episodes"></div>
-            <details><summary>Ver todas as missões</summary><ol id="mission-list"></ol></details>
-          </div>
-          <div class="journal-inventory">
-            <h4>Inventário</h4>
-            <ul id="guide-inventory"></ul>
-            <section id="class-chest" class="class-chest" hidden>
-              <h4>Baú da troca de classe</h4>
-              <p id="class-state"></p>
-              <form id="class-exchange" hidden>
-                <label>Nova classe <select name="classe" required><option value="">Escolha uma classe</option><option value="0">Assassino</option><option value="1">Guerreiro</option><option value="2">Mago</option><option value="3">Arqueiro</option><option value="4">Clérigo</option></select></label>
-                <label class="account-terms"><input name="confirm" type="checkbox" required> Entendo que só posso trocar de classe uma vez.</label>
-                <button class="primary" type="submit">Usar item</button>
-              </form>
-              <p id="class-feedback" role="status"></p>
-            </section>
-            <button class="primary" id="guide-resume" type="button">Continuar jornada</button>
-            <button class="soft" id="guide-reset" type="button" hidden>Jogar novamente</button>
-          </div>
-        </section>
-        <button id="place-motion" class="soft motion-toggle" type="button" hidden>Pausar cenário</button>
+
+<main id="conteudo">
+  <!-- ========== ABERTURA: a capsula e a unica peca em 3D; o fundo e a mata 2.5D da serie ========== -->
+  <section class="s-hero" aria-labelledby="hero-titulo">
+    <canvas id="palco" aria-hidden="true"></canvas>
+    <div class="fundo-reserva" aria-hidden="true"></div>
+    <p class="rotulo hero-rotulo">Uma série de @kauaniversoo</p>
+    <div class="hero-base">
+      <h1 id="hero-titulo"><span class="sr">BRASA. </span>A cápsula lê a sua vida <em>e escolhe quem você vai ser.</em></h1>
+      <label class="abrir">
+        <span class="abrir-dica"><span class="so-mouse">Passe o mouse para o lado</span><span class="so-dedo">Arraste para o lado</span> para abrir a cápsula</span>
+        <input id="abrir-capsula" type="range" min="0" max="100" value="0" aria-label="Abrir a cápsula">
+      </label>
+      <div class="acoes">
+        <a class="btn" href="#assistir">Assistir à série</a>
+        <a class="btn btn-linha" href="#lucas">Conhecer o Lucas</a>
       </div>
     </div>
   </section>
-  <section id="aventura" class="wrap adventure" aria-labelledby="adventure-title">
-    <p class="eyebrow">Aventura 2.5D · Fiel aos Episódios</p>
-    <h2 id="adventure-title">Jogue como Lucas</h2>
-    <p class="intro">Viva os passos de Lucas dentro de Brasa — da Floresta de Cinzas (Ep 2) ao Corvo e às Três Guildas (Ep 4), com cortes da série, tela cinza de sequência, dano, checkpoints, inventário e tela de XP.</p>
-    <div class="adventure-shell">
-      <div class="adv-topbar" id="adventure-topbar" hidden>
-        <div class="adv-identity">
-          <span class="adv-class-badge">ASSASSINO</span>
-          <div>
-            <strong id="adventure-player-name">LUCAS</strong>
-            <span class="adv-level tabular" id="adventure-level">NÍVEL 1</span>
-          </div>
-        </div>
-        <div class="adv-bars">
-          <div class="adv-bar-item">
-            <div class="adv-bar-label"><span>VIDA</span><span class="tabular" id="adventure-hp-text">100 / 100</span></div>
-            <div class="adv-bar-track"><div class="adv-bar-fill hp" id="adventure-hp-bar" style="width:100%"></div></div>
-          </div>
-          <div class="adv-bar-item">
-            <div class="adv-bar-label"><span>ENERGIA</span><span class="tabular" id="adventure-en-text">50 / 50</span></div>
-            <div class="adv-bar-track"><div class="adv-bar-fill en" id="adventure-en-bar" style="width:100%"></div></div>
-          </div>
-          <div class="adv-bar-item">
-            <div class="adv-bar-label"><span>XP</span><span class="tabular" id="adventure-xp-text">0 / 100</span></div>
-            <div class="adv-bar-track"><div class="adv-bar-fill xp" id="adventure-xp-bar" style="width:0%"></div></div>
-          </div>
-        </div>
-        <div class="adv-top-actions">
 
-          <button type="button" class="soft adv-small-btn" id="adventure-audio-toggle" aria-pressed="true">Som: Ligado</button>
-          <button type="button" class="soft adv-small-btn" id="adventure-cp-btn">Checkpoint</button>
-        </div>
-      </div>
+  <!-- ========== O QUE E O BRASA ========== -->
+  <section id="o-que-e" class="s-bloco s-sobre" aria-labelledby="sobre-titulo">
+    <div class="sobre-texto">
+      <p class="rotulo">O que é o Brasa</p>
+      <h2 id="sobre-titulo">Uma animação de RPG sobre recomeçar do zero.</h2>
+      <p>Lucas sofreu bullying na escola e passou anos sendo subestimado. Ele junta dinheiro trabalhando numa cafeteria para entrar em Brasa, um jogo em que você deita numa cápsula e ela lê a sua vida para escolher a sua classe. Lá dentro, o garoto de quem riam vira assassino e começa a subir, nível por nível.</p>
+    </div>
+    <ul class="sobre-pilares">
+      <li><b>RPG de verdade</b><span>Classes, níveis, habilidades, guildas e monstros.</span></li>
+      <li><b>Animação 2D e 2.5D</b><span>Personagens desenhados e cenários com profundidade.</span></li>
+      <li><b>Episódios curtos</b><span>Saem primeiro no Instagram e no TikTok.</span></li>
+    </ul>
+  </section>
 
-      <div class="adventure-stage" id="adventure-stage" data-zone="floresta">
-        <canvas id="adventure-canvas" aria-label="Aventura jogável de Lucas" tabindex="0" hidden></canvas>
-
-        <div class="adventure-hud" id="adventure-hud" hidden>
-          <div class="adv-zone-card">
-            <span class="chapter" id="adventure-chapter">Área 1 de 3 · Episódio 02</span>
-            <h3 id="adventure-zone">Floresta de Cinzas</h3>
-            <p class="adv-checkpoint" id="adventure-checkpoint">Checkpoint: Entrada na Floresta</p>
-          </div>
-          <div class="adv-objective-card">
-            <span class="chapter" id="adventure-shot">Plano Aberto · Posicionamento</span>
-            <p id="adventure-objective">Caminhe até o baú coberto de musgo.</p>
-            <div class="adv-pos-row" id="adventure-pos" aria-label="Posicionamento na cena">
-              <span class="adv-pos-pill" id="adventure-pos-left"></span>
-              <span class="adv-pos-pill" id="adventure-pos-center"></span>
-              <span class="adv-pos-pill" id="adventure-pos-right"></span>
-            </div>
-          </div>
-        </div>
-
-        <aside class="adv-cut-panel" id="adventure-cut" hidden aria-label="Corte da série e tutorial">
-          <div class="adv-cut-media">
-            <img id="adventure-cut-img" src="assets/jogo/c00-classe.webp" alt="">
-            <video id="adventure-cut-video" playsinline muted preload="auto"></video>
-            <button type="button" class="soft adv-skip-cut" id="adventure-skip-cut" hidden>Pular corte</button>
-          </div>
-          <div class="adv-cut-body">
-            <span class="adv-cut-tag" id="adventure-cut-tag">Corte · Série Brasa</span>
-            <h4 id="adventure-cut-title">Classe Assassino</h4>
-            <p id="adventure-cut-copy"></p>
-            <div class="adv-danger-bar" id="adventure-danger" hidden>
-              <div class="adv-danger-fill" id="adventure-danger-fill"></div>
-            </div>
-          </div>
-        </aside>
-
-        <div class="adv-damage-flash" id="adventure-damage" aria-hidden="true">
-          <span class="adv-damage-popup tabular" id="adventure-damage-popup">-35 VIDA</span>
-        </div>
-
-        <div class="adventure-start" id="adventure-start">
-          <div>
-            <p class="chapter">Dentro de Brasa · Episódios 2 a 4</p>
-            <h3>Floresta, Mina e O Corvo</h3>
-            <p>Ande pela trilha 2.5D com Lucas, observe os cortes dos episódios e siga a sequência exata quando a cena ficar cinza.</p>
-            <button class="primary" id="adventure-play" type="button">Começar aventura</button>
-          </div>
-        </div>
-
-        <div class="adventure-start adv-death-overlay" id="adventure-death" hidden role="alertdialog" aria-labelledby="adventure-death-title">
-          <div>
-            <p class="chapter adv-danger-kicker">Sequência Quebrada</p>
-            <h3 id="adventure-death-title">Você morreu no Brasa</h3>
-            <p id="adventure-death-reason">Você não seguiu a sequência exata e perdeu toda a vida.</p>
-            <button class="primary is-blinking" id="adventure-restart-cp" type="button">Recomeçar do último checkpoint</button>
-          </div>
-        </div>
-
-        <div class="adventure-start adv-xp-overlay" id="adventure-xp" hidden role="dialog" aria-labelledby="adventure-xp-title">
-          <div class="adv-xp-card">
-            <p class="chapter" id="adventure-xp-kicker">Fase 1 Concluída</p>
-            <h3 id="adventure-xp-title">Você subiu de nível</h3>
-            <div class="adv-xp-banner" id="adventure-xp-banner">NÍVEL 1 → NÍVEL 2</div>
-            <div class="adv-xp-grid" id="adventure-xp-grid"></div>
-            <p class="adv-xp-loot" id="adventure-xp-loot"></p>
-            <div class="adv-xp-choice" id="adventure-xp-choice" hidden></div>
-            <button class="primary is-blinking" id="adventure-xp-next" type="button">Avançar para a próxima fase</button>
-          </div>
-        </div>
-
-        <div class="adventure-start adv-inv-overlay" id="adventure-inventory" hidden role="dialog" aria-labelledby="adventure-inv-title">
-          <div class="adv-inv-card">
-            <div class="adv-inv-head">
-              <div>
-                <p class="chapter">Equipamentos e Drops</p>
-                <h3 id="adventure-inv-title">Inventário (12 espaços)</h3>
-              </div>
-              <span class="tabular" id="adventure-inv-meta">0 / 12 · R$ 0,00</span>
-            </div>
-            <div class="adv-inv-grid" id="adventure-inv-grid" role="list"></div>
-            <p class="adv-inv-detail" id="adventure-inv-detail">Inventário vazio (0/12).</p>
-            <div class="adv-abilities-box">
-              <p class="chapter">Habilidades</p>
-              <div class="adv-abilities-pills" id="adventure-abilities"></div>
-            </div>
-            <button class="primary" id="adventure-inv-close" type="button">Voltar à aventura</button>
-          </div>
-        </div>
-
-        <div class="adventure-start" id="adventure-finish" hidden>
-          <div>
-            <p class="chapter">Campanha até o Episódio 4</p>
-            <h3>O Corvo e as Três Guildas.</h3>
-            <p id="adventure-finish-summary">Você completou a travessia de Lucas pelas três fases.</p>
-            <button class="primary" id="adventure-replay" type="button">Jogar de novo</button>
-          </div>
-        </div>
-
-        <button type="button" class="soft" id="adventure-inv-toggle" aria-label="Inventário" aria-expanded="false" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2M5 12h14M10 12v3h4v-3"/></svg></button>
-        <button type="button" class="soft" id="adventure-fullscreen" aria-label="Abrir em tela cheia" title="Abrir em tela cheia" aria-pressed="false"><span aria-hidden="true">⛶</span></button>
-        <button type="button" class="soft" id="adventure-pause" aria-pressed="false" aria-controls="adventure-pause-panel" hidden>Pausar</button>
-        <section class="adventure-start adv-pause-panel" id="adventure-pause-panel" aria-labelledby="adventure-pause-title" hidden>
-          <div><h3 id="adventure-pause-title">Jogo pausado</h3><button class="primary" id="adventure-resume" type="button">Continuar jogo</button></div>
-        </section>
-        <div class="adventure-controls" id="adventure-controls" hidden>
-          <div id="adventure-joystick" aria-label="Joystick para mover Lucas"><span></span></div>
-          <div class="adventure-pad" role="group" aria-label="Mover Lucas">
-            <button type="button" data-move="up" aria-label="Avançar">↑</button>
-            <button type="button" data-move="left" aria-label="Ir para a esquerda">←</button>
-            <button type="button" data-move="down" aria-label="Voltar">↓</button>
-            <button type="button" data-move="right" aria-label="Ir para a direita">→</button>
-          </div>
-          <div class="adv-action-deck" id="adventure-action-deck" role="group" aria-label="Ações de Lucas">
-            <button type="button" class="primary" id="adventure-action" data-cmd="story" hidden>Avançar <kbd>Enter</kbd></button>
-            <button type="button" class="soft" data-cmd="dodge" id="cmd-dodge">Esquivar <kbd>A</kbd></button>
-            <button type="button" class="soft" data-cmd="jump" id="cmd-jump">Pular <kbd>Espaço</kbd></button>
-            <button type="button" class="soft" data-cmd="attack" id="cmd-attack">Atacar <kbd>J</kbd></button>
-            <button type="button" class="soft" data-cmd="mark" id="cmd-mark">Ir p/ Adaga <kbd>E</kbd></button>
-            <button type="button" class="soft" data-cmd="wire" id="cmd-wire" hidden>Fio de Brasa <kbd>Q</kbd></button>
-            <button type="button" class="soft" data-cmd="interact" id="cmd-interact">Interagir <kbd>F</kbd></button>
-          </div>
-        </div>
-      </div>
-
-      <div class="adv-loot-strip" id="adventure-loot-strip" hidden>
-        <div class="adv-loot-chips" id="adventure-loot-chips"></div>
-        <div class="adv-cam-tools" role="group" aria-label="Vista e velocidade 2.5D">
-          <button type="button" class="soft adv-cam-btn" data-cam="auto" aria-pressed="true">Vista: Trilha</button>
-          <button type="button" class="soft adv-cam-btn" data-cam="frente" aria-pressed="false">Frente</button>
-          <button type="button" class="soft adv-cam-btn" data-cam="lado" aria-pressed="false">Lado</button>
-          <button type="button" class="soft adv-cam-btn" data-cam="diagonal" aria-pressed="false">Diagonal</button>
-          <button type="button" class="soft adv-cam-btn" id="adventure-slowmo" aria-pressed="false">Câmera lenta</button>
-        </div>
-      </div>
-
-      <div class="adventure-footer">
-        <p>WASD ou setas para mover · F interage · Esc pausa · Use as habilidades destacadas.</p>
-        <p id="adventure-status" role="status"></p>
-      </div>
+  <!-- ========== LUCAS ========== -->
+  <section id="lucas" class="s-lucas" aria-labelledby="lucas-titulo">
+    <figure class="lucas-arte">
+      <iframe class="boneco" data-src="/serie/lucas/" title="Lucas animado: acena, cruza os braços e olha para os cantos da tela" tabindex="-1"></iframe>
+    </figure>
+    <div class="lucas-texto">
+      <p class="rotulo">Jogador 01 <span class="ponto">·</span> O protagonista</p>
+      <h2 id="lucas-titulo" class="titulo-nome">Lucas</h2>
+      <p class="lucas-gancho">Riram dele na escola. A cápsula viu outra coisa.</p>
+      <p>Lucas sofreu bullying na escola. Depois de formado, foi trabalhar numa cafeteria e juntou cada centavo para entrar em Brasa. Quando deitou na cápsula, ela leu a vida dele e escolheu: assassino. Lá dentro, a adaga deixa uma marca de brasa, e ele aparece ao lado dela.</p>
+      <p class="lucas-autor"><b>Quem está por trás.</b> O Lucas nasceu da história do Kauan, o criador da série (<a href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">@kauaniversoo</a>). Ele também passou por bullying e transformou isso no Brasa: a história de alguém que foi subestimado e encontra o próprio lugar.</p>
+      <dl class="ficha">
+        <div><dt>Classe</dt><dd>Assassino</dd></div>
+        <div><dt>Traço</dt><dd>Paciente</dd></div>
+      </dl>
     </div>
   </section>
-<section id="episodios" class="wrap chapters" aria-labelledby="historia">
-    <p class="eyebrow">A história até aqui</p><h2 id="historia">Quatro episódios. Uma escolha.</h2>
-    <div class="cards">
-      <article id="ep1" class="card">
-        <div class="card-content">
-          <p class="chapter">Episódio 01 <time datetime="PT2M32S">2:32</time></p>
-          <h3 id="ep1-title">O jogo leu a vida dele</h3>
-          <p>Lucas junta dinheiro para entrar no jogo. A cápsula lê sua história e revela a classe Assassino.</p>
+
+  <!-- ========== REFERENCIAS DE ANIME ========== -->
+  <section id="referencias" class="s-bloco" aria-labelledby="ref-titulo">
+    <header class="cabeca">
+      <p class="rotulo">Easter eggs</p>
+      <h2 id="ref-titulo">Referências de anime</h2>
+      <p>Algumas peças do Brasa piscam para os animes que a gente ama. Achou outra? Comenta no vídeo.</p>
+    </header>
+    <ul class="refs">
+      <li class="ref">
+        <div class="ref-arte ref-forja"><iframe class="boneco" data-src="/serie/ferreiro/" title="O Ferreiro animado: acena, cruza os braços e se encanta com o dinheiro que cai" tabindex="-1"></iframe></div>
+        <div class="ref-texto">
+          <p class="ref-tag">Overgeared</p>
+          <h3>O Ferreiro <span class="seta" aria-hidden="true">→</span> Grid</h3>
+          <p>O ferreiro da vila lembra o Grid, protagonista de Overgeared: o ferreiro que virou o melhor de todos. Por isso tudo o que ele forja sai de classe alta.</p>
         </div>
-        <video class="episode-video" controls playsinline preload="none" width="540" height="960" aria-labelledby="ep1-title" poster="assets/episodio-1.webp">
-          <source src="assets/episodio-1-completo.mp4" type="video/mp4">
-        </video>
-        <a class="episode-link" href="https://www.instagram.com/p/DgsCD1MxhQh/" target="_blank" rel="noopener noreferrer" aria-label="Episódio 1 no Instagram">Ver no Instagram <span aria-hidden="true">↗</span></a>
-      </article>
-      <article id="ep2" class="card">
-        <div class="card-content">
-          <p class="chapter">Episódio 02 <time datetime="PT2M49S">2:49</time></p>
-          <h3 id="ep2-title">A primeira marca</h3>
-          <p>No nível 1 e com uma adaga enferrujada, Lucas enfrenta o lobo de cinzas. Alguém observa o desfecho.</p>
+      </li>
+      <li class="ref">
+        <div class="ref-arte"><iframe class="boneco" data-src="/serie/adaga/" title="A adaga do Lucas girando, com faíscas e a marca de brasa acesa" tabindex="-1"></iframe></div>
+        <div class="ref-texto">
+          <p class="ref-tag">Naruto</p>
+          <h3>Marca de Brasa <span class="seta" aria-hidden="true">→</span> Minato</h3>
+          <p>A habilidade do Lucas é uma homenagem ao Minato: a adaga crava, deixa a marca, e ele reaparece junto dela.</p>
         </div>
-        <video class="episode-video" controls playsinline preload="none" width="540" height="960" aria-labelledby="ep2-title" poster="assets/episodio-2.webp">
-          <source src="assets/episodio-2-completo.mp4" type="video/mp4">
-        </video>
-        <a class="episode-link" href="https://www.instagram.com/p/Dgs37ZBhjGF/" target="_blank" rel="noopener noreferrer" aria-label="Episódio 2 no Instagram">Ver no Instagram <span aria-hidden="true">↗</span></a>
-      </article>
-      <article id="ep3" class="card">
-        <div class="card-content">
-          <p class="chapter">Episódio 03 <time datetime="PT2M43S">2:43</time></p>
-          <h3 id="ep3-title">As duas adagas</h3>
-          <p>Da mina, Lucas volta com o coração do gigante. Na forja, a brasa vira as Presas Gêmeas.</p>
-        </div>
-        <video class="episode-video" controls playsinline preload="none" width="540" height="960" aria-labelledby="ep3-title" poster="assets/episodio-3.webp">
-          <source src="assets/episodio-3-completo.mp4" type="video/mp4">
-        </video>
-        <a class="episode-link" href="https://www.instagram.com/p/DgumBR8R5DD/" target="_blank" rel="noopener noreferrer" aria-label="Episódio 3 no Instagram">Ver no Instagram <span aria-hidden="true">↗</span></a>
-      </article>
-      <article id="ep4" class="card card-new">
-        <div class="card-content">
-          <p class="chapter">Episódio 04 <span class="badge-new">Novo</span> <time datetime="PT2M35S">2:35</time></p>
-          <h3 id="ep4-title">O Corvo</h3>
-          <p>Um jogador de nível desconhecido pega a adaga do Lucas com dois dedos e some em penas de corvo. Na vila, o rosto do Lucas vale R$ 1.000.</p>
-        </div>
-        <video class="episode-video" controls playsinline preload="none" width="540" height="960" aria-labelledby="ep4-title" poster="assets/episodio-4.webp">
-          <source src="assets/episodio-4-completo.mp4?v=3" type="video/mp4">
-        </video>
-        <a class="episode-link" href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer" aria-label="Kauaniversoo no Instagram">Seguir no Instagram <span aria-hidden="true">↗</span></a>
-      </article>
-    </div>
-    <article class="choice" id="latest-hook">
-      <div><p class="chapter" id="hook-label">Gancho · Episódio 4</p><h3 id="hook-title">Três guildas atrás do Lucas. Pra onde ele deve correr?</h3></div>
-      <a class="soft" id="hook-link" href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">Responder no Instagram ↗</a>
-    </article>
+      </li>
+    </ul>
   </section>
-  <section id="estudio" class="wrap studio" aria-labelledby="estudio-titulo">
-    <p class="eyebrow">Estúdio Brasa</p><h2 id="estudio-titulo">Da história ao primeiro quadro.</h2><p class="intro">Estude como transformar um roteiro em uma sequência de animação.</p>
-    <div class="tier-grid">
-      <article class="tier"><span class="chapter">Gratuito</span><h3>Comece pela cápsula</h3><p>Aprenda a transformar uma ideia em quatro planos, com Codex ou Claude e vozes no ElevenLabs.</p><a class="soft" href="aula-brasa.html">Abrir aula ilustrada</a><a class="inline" href="Brasa-Primeira-Animacao.pdf" download>Baixar e-book gratuito</a><button class="soft" type="button" data-open="lesson">Fazer o exercício</button></article>
-      <article class="tier premium"><span class="chapter">Edição completa · em preparação</span><h3>Curso de produção + e-book</h3><ol><li>Premissa, personagem e roteiro</li><li>Direção de arte, storyboard e consistência</li><li>Movimento, som e montagem</li><li>Projeto final e publicação</li></ol><p>Abertura das vendas em preparação.</p></article>
+
+  <!-- ========== ONDE ASSISTIR ========== -->
+  <section id="assistir" class="s-bloco s-assistir" aria-labelledby="assistir-titulo">
+    <div class="assistir-texto">
+      <p class="rotulo">Onde assistir</p>
+      <h2 id="assistir-titulo">Os episódios saem primeiro nas redes.</h2>
+      <p>Assista, comente e ajude a decidir o caminho do Lucas.</p>
+    </div>
+    <div class="redes">
+      <a class="rede" href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" class="cheio"/></svg>
+        <span><b>Instagram</b>@kauaniversoo</span><i aria-hidden="true">↗</i>
+      </a>
+      <a class="rede" href="https://www.tiktok.com/@seriekauan" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg>
+        <span><b>TikTok</b>@seriekauan</span><i aria-hidden="true">↗</i>
+      </a>
     </div>
   </section>
-  <section id="apoio" class="wrap studio" aria-labelledby="apoio-title">
-    <h2 id="apoio-title">Apoie o Universo Brasa</h2>
-    <p class="intro">Sua contribuição ajuda a produzir novos episódios e evoluir o jogo.</p>
-    <div class="tier-grid">
-      <article class="tier">
-        <h3>Doe a partir de R$ 5</h3>
-        <p>Use a chave Pix abaixo no aplicativo do seu banco. Escolha um valor de R$ 5 ou mais.</p>
-        <label class="pix-label" for="support-pix-key">Chave Pix (e-mail)</label>
-        <div class="pix-key-row">
-          <input id="support-pix-key" type="text" value="kauancosta1960@gmail.com" readonly>
-          <button class="soft" type="button" id="support-pix-copy">Copiar chave Pix</button>
-        </div>
-        <p id="support-pix-status" role="status"></p>
-      </article>
-      <article class="tier premium"><h3>E-book completo por R$ 19,99</h3><p>Acesso vitalício e benefícios de membro. Vendas em preparação.</p></article>
+
+  <!-- ========== DENTRO DO SITE ========== -->
+  <section id="explorar" class="s-bloco" aria-labelledby="explorar-titulo">
+    <header class="cabeca">
+      <p class="rotulo">Dentro do site</p>
+      <h2 id="explorar-titulo">Escolha por onde entrar.</h2>
+    </header>
+    <div class="cartoes">
+      <a class="cartao cartao-jogo" href="/jogo.html" data-abrir="jogo"><span class="num">▶</span><h3>Jogue como Lucas</h3><p>Explore o mundo do Brasa com as habilidades dele. Abre em tela cheia.</p></a>
     </div>
-    <article class="tier member-panel">
-      <h3>Benefícios de membro</h3>
-      <p id="member-status" role="status">🔒 Benefícios bloqueados. Entre na sua conta para consultar o acesso.</p>
-      <ul><li>Molduras e peças exclusivas para o personagem</li><li>Acesso antecipado aos próximos episódios quando disponíveis</li><li>Nome de personagem na comunidade, se você quiser</li><li>Uma troca definitiva de classe, se ainda estiver disponível</li></ul>
-      <button class="soft" id="member-optin" type="button" hidden></button>
-      <ul id="member-names" aria-label="Membros da comunidade"></ul>
-    </article>
+  </section>
+
+  <!-- ========== APOIE O CRIADOR: texto de um lado, valor e chave Pix do outro ========== -->
+  <section id="apoiar" class="s-bloco s-apoio" aria-labelledby="apoio-titulo">
+    <div class="apoio-texto">
+      <p class="rotulo">Apoie o criador</p>
+      <h2 id="apoio-titulo">Cada Pix acende mais um episódio.</h2>
+      <p>O Brasa é uma série independente, animada pelo Kauan. Se a história do Lucas te pegou, um Pix ajuda a próxima brasa a acender.</p>
+    </div>
+    <div class="apoio-pix">
+      <div class="niveis" role="radiogroup" aria-label="Tamanho do apoio">
+        <button type="button" role="radio" aria-checked="false" data-nivel="0"><b>Faísca</b><span>R$ 5</span></button>
+        <button type="button" role="radio" aria-checked="true" data-nivel="1"><b>Brasa</b><span>R$ 10</span></button>
+        <button type="button" role="radio" aria-checked="false" data-nivel="2"><b>Fogueira</b><span>R$ 25</span></button>
+      </div>
+      <div class="chave">
+        <span class="chave-rotulo">Chave Pix (e-mail)</span>
+        <code id="chave-pix">kauancosta1960@gmail.com</code>
+        <button type="button" class="btn" id="copiar-pix">Copiar chave</button>
+      </div>
+      <p class="apoio-dica" id="apoio-status" role="status">Escolha um valor, copie a chave e cole no app do seu banco. Qualquer valor a partir de R$ 5 ajuda.</p>
+    </div>
+  </section>
+
+  <!-- ========== SUA VEZ: fundo preto e a capsula 3D abrindo e fechando sozinha ========== -->
+  <section id="entrar" class="s-cta" aria-labelledby="entrar-titulo">
+    <canvas id="vitrine" aria-hidden="true"></canvas>
+    <div class="cta-texto">
+      <p class="rotulo">Sua vez</p>
+      <h2 id="entrar-titulo">Deite na cápsula.</h2>
+      <p>Crie sua conta, monte o seu personagem e guarde o progresso do guia. A classe, como sempre, quem escolhe é a cápsula.</p>
+      <div class="acoes">
+        <a class="btn" href="/conta.html" data-abrir="conta">Criar minha conta</a>
+        <a class="btn btn-linha" href="#apoiar">Apoiar com Pix</a>
+      </div>
+    </div>
   </section>
 </main>
-<dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-title">
-  <form method="dialog"><button class="soft close" aria-label="Fechar perfil">Fechar</button></form>
-  <h2 id="profile-title">Criar conta</h2>
-  <div class="profile-switch" aria-label="Acesso">
-    <button class="soft" type="button" data-profile-mode="criar" aria-pressed="true">Criar conta</button>
-    <button class="soft" type="button" data-profile-mode="entrar" aria-pressed="false">Entrar</button>
-  </div>
-  <form id="profile-form">
-    <fieldset class="account-fields" id="account-fields">
-      <legend>Seus dados</legend>
-      <label>Nome completo <input name="fullName" autocomplete="name" maxlength="80" placeholder="Como no documento"></label>
-      <div class="account-row">
-        <label>CPF <input name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00"></label>
-        <label>Nascimento <input name="birth" type="date" autocomplete="bday"></label>
+
+<!-- ========== QUEM CRIOU ========== -->
+  <section id="criador" class="s-bloco s-criador" aria-labelledby="criador-titulo">
+    <figure class="criador-foto"><img src="assets/kauan.webp" width="436" height="662" alt="Kauan, criador do Brasa, de boné azul e camiseta azul" loading="lazy" decoding="async"></figure>
+    <div class="criador-texto">
+      <p class="rotulo">Quem criou</p>
+      <h2 id="criador-titulo">Oi, eu sou o Kauan.</h2>
+      <p>Tenho 20 anos, sou paulista e moro em São Paulo. Fiz cursos de programação, design, design 3D e criação de jogos 3D, e o Brasa é onde junto tudo isso: roteiro, personagens, cenários e animação.</p>
+      <p>Estou começando a fazer vídeos nesse estilo e cada episódio me ensina algo novo. O Lucas nasceu da minha própria história, e a ideia é essa: mostrar que dá para começar do zero e evoluir, dentro e fora do jogo.</p>
+      <ul class="selos" aria-label="Um pouco sobre mim">
+        <li>20 anos</li><li>São Paulo</li><li>Programação</li><li>Design</li><li>3D e jogos</li>
+      </ul>
+      <a class="btn btn-linha" href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">Me siga no Instagram</a>
+    </div>
+    <aside class="curso" aria-labelledby="curso-titulo">
+      <div class="curso-topo"><span class="curso-selo">Grátis</span><span class="curso-data">Janeiro de 2027</span></div>
+      <h3 id="curso-titulo">Vem aí: curso completo de animação.</h3>
+      <p>Tudo o que eu uso para fazer o Brasa, em videoaulas bem explicadas e sempre atualizadas com novas skills e ferramentas.</p>
+      <div class="curso-extras">
+        <span><b>Comunidade</b> de network, para todo mundo se ajudar</span>
+        <span><b>Aulas ao vivo</b> no Google Meet, com dia marcado</span>
       </div>
-      <label>E-mail <input name="email" type="email" autocomplete="email" maxlength="200" placeholder="voce@email.com"></label>
-      <label>Senha <input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="200" placeholder="Pelo menos 10 caracteres"></label>
-      <label class="account-terms"><input type="checkbox" name="terms"> Li e aceito os termos de uso e a política de privacidade. O CPF serve só para garantir uma conta por pessoa: ele é guardado de forma ilegível e só os 2 últimos dígitos aparecem.</label>
-    </fieldset>
-    <div class="account-card" id="account-card" hidden></div>
-    <p class="settings-heading" id="settings-char" hidden>Aparência do personagem</p>
-    <label>Nome do personagem <input name="name" maxlength="28" minlength="2" required autocomplete="off" placeholder="Seu nome em Brasa"></label>
-    <fieldset class="avatar-maker" id="avatar-maker">
-      <legend>Monte seu personagem</legend>
-      <div class="avatar-stage" id="avatar-stage" role="img" aria-label="Seu personagem em 3D. Arraste para girar."></div>
-      <p class="avatar-hint" aria-hidden="true">Arraste para girar</p>
-      <p class="avatar-class-desc" id="avatar-class-desc"></p>
-      <div class="avatar-controls"></div>
-      <input type="hidden" name="avatar" value="m00000">
-    </fieldset>
-    <label>Traje do personagem
-      <select name="outfit" aria-describedby="outfit-access">
-        <option value="padrao">Traje de Brasa</option>
-        <option value="guardiao" data-member-outfit disabled>Guardião da Brasa · Exclusivo</option>
-        <option value="crepusculo" data-member-outfit disabled>Vigia do Crepúsculo · Exclusivo</option>
-      </select>
-    </label>
-    <p id="outfit-access" class="outfit-access">🔒 Trajes exclusivos para apoiadores ou compradores do e-book com acesso confirmado.</p>
-    <label>Moldura do retrato <select name="frame"><option value="brasa">Brasa</option><option value="cristal">Cristal</option><option value="epica">Épica</option><option value="chama" data-member-frame disabled>Chama · Membros</option><option value="runa" data-member-frame disabled>Runa · Membros</option></select></label>
-    <button class="primary" id="profile-save" type="submit">Criar conta</button>
-  </form>
-  <form id="profile-login" hidden>
-    <label>E-mail ou CPF <input name="login" required autocomplete="username" maxlength="200" placeholder="voce@email.com ou 000.000.000-00"></label>
-    <label>Senha <input name="password" type="password" required autocomplete="current-password" maxlength="200"></label>
-    <button class="primary" type="submit">Entrar</button>
-    <details class="legacy-code">
-      <summary>Criei personagem antes e tenho só um código</summary>
-      <label>Código de acesso <input name="code" type="password" autocomplete="off" spellcheck="false" placeholder="Cole seu código do Brasa"></label>
-      <button class="soft" type="button" id="profile-code-login">Entrar com código</button>
-    </details>
-  </form>
-  <form id="password-form" class="password-form" hidden>
-    <p class="settings-heading">Trocar senha</p>
-    <label>Senha atual <input name="current" type="password" autocomplete="current-password" required maxlength="200"></label>
-    <label>Nova senha <input name="next" type="password" autocomplete="new-password" required minlength="10" maxlength="200" placeholder="Pelo menos 10 caracteres"></label>
-    <label>Repita a nova senha <input name="confirm" type="password" autocomplete="new-password" required minlength="10" maxlength="200"></label>
-    <button class="soft" type="submit">Trocar senha</button>
-  </form>
-  <button class="soft" id="profile-logout" type="button" hidden>Sair da conta</button>
-  <p id="profile-status" role="status"></p>
-</dialog>
-<dialog id="lesson" aria-labelledby="lesson-title">
-  <form method="dialog"><button class="soft close" aria-label="Fechar aula">Fechar</button></form>
-  <p class="eyebrow">Aula gratuita</p><h2 id="lesson-title">Uma abertura em quatro planos</h2>
-  <p>Escreva uma ação visível para cada plano. Deixe a mudança de enquadramento coincidir com uma mudança na história.</p>
-  <ol><li><b>Plano geral.</b> Mostre o ambiente e reserve espaço ao lado da cápsula para o personagem entrar no quadro.</li><li><b>Plano médio.</b> Abra a tampa enquanto o personagem para e olha para dentro.</li><li><b>Plano de detalhe.</b> Enquadre a mão no apoio, feche a tampa e deixe a luz ganhar intensidade.</li><li><b>Plano geral.</b> Revele a vila. Mantenha a silhueta da torre legível e faça a luz das janelas orientar o olhar.</li></ol>
-  <h3>Seu exercício</h3><label for="exercise">Escreva os quatro planos da sua cena.</label><textarea id="exercise" rows="5" placeholder="Plano 1 — lugar, personagem e ação…"></textarea><button id="save-exercise" class="primary" type="button">Salvar rascunho neste navegador</button><p id="save-status" role="status"></p>
-</dialog>
-<footer class="wrap"><a class="brand" href="#main"><span class="ember" aria-hidden="true">✦</span> BRASA</a><a href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">História e vídeos de Kauaniversoo ↗</a><span>Desenvolvimento NQS</span></footer>
-</body></html>
+      <ul>
+        <li>Instalar as ferramentas, passo a passo</li>
+        <li>Achar boas referências</li>
+        <li>Animar os seus personagens</li>
+        <li>Deixar a animação mais natural</li>
+        <li>Cenários 3D e 2.5D de alta qualidade</li>
+        <li>Vozes, sons e montagem do episódio</li>
+        <li>Economizar tokens do Claude, mesmo no Claude Pro</li>
+        <li>Algoritmo do Instagram para viralizar</li>
+        <li>Organizar o perfil para começar a postar</li>
+      </ul>
+      <p class="curso-aviso">Sem dia marcado ainda: fique de olho no Instagram para saber primeiro.</p>
+    </aside>
+  </section>
+
+<footer class="rodape">
+  <canvas class="logo logo-grande" data-logo="rodape" width="1200" height="520" aria-hidden="true"></canvas>
+  <div class="rodape-grade">
+    <div>
+      <p class="rodape-frase">Ninguém escolhe a própria classe.</p>
+      <p>Uma série animada de <a href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">@kauaniversoo</a>.</p>
+    </div>
+    <nav aria-label="Rodapé">
+      <p class="rodape-titulo">Série</p>
+      <a href="#lucas">Lucas</a>
+      <a href="#referencias">Referências</a>
+      <a href="#assistir">Onde assistir</a>
+    </nav>
+    <nav aria-label="Site">
+      <p class="rodape-titulo">Site</p>
+      <a href="/jogo.html" data-abrir="jogo">Jogue como Lucas</a>
+      <a href="/conta.html" data-abrir="conta">Entrar</a>
+    </nav>
+    <nav aria-label="Redes">
+      <p class="rodape-titulo">Redes</p>
+      <a href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+      <a href="https://www.tiktok.com/@seriekauan" target="_blank" rel="noopener noreferrer">TikTok ↗</a>
+    </nav>
+  </div>
+  <div class="rodape-linha">
+    <span>© BRASA</span>
+    <span>Desenvolvimento NQS</span>
+    <a href="/site">Site clássico</a>
+  </div>
+</footer>
+
+<script src="assets/logo-brasa.js" defer></script>
+<script src="pagina-3d.js" defer></script>
+<script type="module" src="assets/capsula3d.js"></script>
+</body>
+</html>
