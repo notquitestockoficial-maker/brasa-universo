@@ -6,7 +6,8 @@
 <title>BRASA — A cápsula vai ler a sua vida</title>
 <meta name="description" content="No Brasa, ninguém escolhe a própria classe. A cápsula lê a sua vida e escolhe por você. Acompanhe o Lucas e descubra a sua.">
 <meta name="theme-color" content="#0c080b">
-<link rel="stylesheet" href="palco-3d.css?v=foto-criador">
+<link rel="stylesheet" href="palco-3d.css?v=cinema">
+<link rel="stylesheet" href="transicao-brasa.css">
 </head>
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
@@ -22,21 +23,25 @@
 </header>
 
 <main id="conteudo">
-  <!-- ========== ABERTURA: a capsula e a unica peca em 3D; o fundo e a mata 2.5D da serie ========== -->
   <section class="s-hero" aria-labelledby="hero-titulo">
-    <canvas id="palco" aria-hidden="true"></canvas>
-    <div class="fundo-reserva" aria-hidden="true"></div>
-    <p class="rotulo hero-rotulo">Uma série de @kauaniversoo</p>
+    <div class="hero-midia" aria-hidden="true">
+      <img src="assets/brasa-topo-1920.webp" srcset="assets/brasa-topo-960.webp 960w, assets/brasa-topo-1920.webp 1920w" sizes="(max-width: 760px) 100vw, 65vw" width="1920" height="1080" alt="" fetchpriority="high">
+      <video muted playsinline preload="none" data-src="assets/brasa-foto-viva.mp4" tabindex="-1"></video>
+    </div>
     <div class="hero-base">
+      <p class="rotulo hero-rotulo">Uma série de @kauaniversoo</p>
       <h1 id="hero-titulo"><span class="sr">BRASA. </span>A cápsula lê a sua vida <em>e escolhe quem você vai ser.</em></h1>
-      <label class="abrir">
-        <span class="abrir-dica"><span class="so-mouse">Passe o mouse para o lado</span><span class="so-dedo">Arraste para o lado</span> para abrir a cápsula</span>
-        <input id="abrir-capsula" type="range" min="0" max="100" value="0" aria-label="Abrir a cápsula">
-      </label>
       <div class="acoes">
         <a class="btn" href="#assistir">Assistir à série</a>
         <a class="btn btn-linha" href="#lucas">Conhecer o Lucas</a>
       </div>
+    </div>
+    <div class="hero-capsula">
+      <div class="hero-capsula-palco"><canvas id="palco" aria-hidden="true"></canvas></div>
+      <label class="abrir">
+        <span class="abrir-dica"><span class="so-mouse">Passe o mouse para o lado</span><span class="so-dedo">Arraste para o lado</span> para abrir a cápsula</span>
+        <input id="abrir-capsula" type="range" min="0" max="100" value="0" aria-label="Abrir a cápsula">
+      </label>
     </div>
   </section>
 
@@ -56,14 +61,26 @@
 
   <!-- ========== LUCAS ========== -->
   <section id="lucas" class="s-lucas" aria-labelledby="lucas-titulo">
-    <figure class="lucas-arte">
+    <figure class="lucas-arte" data-cena="0" aria-hidden="true">
+      <img class="lucas-quadro" data-quadro="0" src="assets/brasa-formatura.webp" width="540" height="960" alt="" loading="lazy" decoding="async">
+      <img class="lucas-quadro" data-quadro="1" src="assets/capsula-site-v2.webp" width="1920" height="1080" alt="" loading="lazy" decoding="async">
       <iframe class="boneco" data-src="/serie/lucas/" title="Lucas animado: acena, cruza os braços e olha para os cantos da tela" tabindex="-1"></iframe>
     </figure>
     <div class="lucas-texto">
-      <p class="rotulo">Jogador 01 <span class="ponto">·</span> O protagonista</p>
-      <h2 id="lucas-titulo" class="titulo-nome">Lucas</h2>
-      <p class="lucas-gancho">Riram dele na escola. A cápsula viu outra coisa.</p>
-      <p>Lucas sofreu bullying na escola. Depois de formado, foi trabalhar numa cafeteria e juntou cada centavo para entrar em Brasa. Quando deitou na cápsula, ela leu a vida dele e escolheu: assassino. Lá dentro, a adaga deixa uma marca de brasa, e ele aparece ao lado dela.</p>
+      <div class="lucas-passo">
+        <p class="rotulo">Jogador 01 <span class="ponto">·</span> O protagonista</p>
+        <h2 id="lucas-titulo" class="titulo-nome">Lucas</h2>
+        <p class="lucas-gancho">Riram dele na escola. A cápsula viu outra coisa.</p>
+        <p>Lucas sofreu bullying na escola. Depois de formado, foi trabalhar numa cafeteria e juntou cada centavo para entrar em Brasa.</p>
+      </div>
+      <div class="lucas-passo">
+        <h3>A cápsula lê sua vida.</h3>
+        <p>Quando Lucas deitou na cápsula, ela leu a vida dele e escolheu a classe Assassino.</p>
+      </div>
+      <div class="lucas-passo">
+        <h3>A primeira Marca de Brasa.</h3>
+        <p>Lá dentro, a adaga deixa uma marca de brasa, e Lucas aparece ao lado dela.</p>
+      </div>
       <p class="lucas-autor"><b>Quem está por trás.</b> O Lucas nasceu da história do Kauan, o criador da série (<a href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">@kauaniversoo</a>). Ele também passou por bullying e transformou isso no Brasa: a história de alguém que foi subestimado e encontra o próprio lugar.</p>
       <dl class="ficha">
         <div><dt>Classe</dt><dd>Assassino</dd></div>
@@ -125,7 +142,7 @@
       <h2 id="explorar-titulo">Jogue como Lucas</h2>
     </header>
     <div class="cartoes">
-      <a class="cartao cartao-jogo" href="/jogo.html"><span class="num" aria-hidden="true">▶</span><h3>Jogar agora</h3><p>Controle Lucas e explore o mundo do Brasa. O jogo abre em uma página própria, com tela cheia opcional.</p></a>
+      <a class="cartao cartao-jogo" href="/jogo"><span class="num" aria-hidden="true">▶</span><h3>Jogar agora</h3><p>Controle Lucas e explore o mundo do Brasa. O jogo abre em uma página própria, com tela cheia opcional.</p></a>
     </div>
   </section>
 
@@ -168,7 +185,11 @@
 
 <!-- ========== QUEM CRIOU ========== -->
   <section id="criador" class="s-bloco s-criador" aria-labelledby="criador-titulo">
-    <figure class="criador-foto"><img src="assets/kauan-sinuca.jpg" width="895" height="1600" alt="Kauan, criador do Brasa, jogando sinuca" loading="lazy" decoding="async"></figure>
+    <figure class="criador-foto">
+      <picture><source media="(max-resolution: 1.5dppx)" type="image/webp" srcset="assets/kauan-sinuca-480.webp">
+        <img src="assets/kauan-sinuca.jpg" width="895" height="1600" alt="Kauan, criador do Brasa, jogando sinuca" loading="lazy" decoding="async">
+      </picture>
+    </figure>
     <div class="criador-texto">
       <p class="rotulo">Quem criou</p>
       <h2 id="criador-titulo">Oi, eu sou o Kauan.</h2>
@@ -217,7 +238,7 @@
     </nav>
     <nav aria-label="Site">
       <p class="rodape-titulo">Site</p>
-      <a href="/jogo.html">Jogo do Brasa</a>
+      <a href="/jogo">Jogo do Brasa</a>
       <a href="/conta.html" data-abrir="conta">Entrar</a>
     </nav>
     <nav aria-label="Redes">
@@ -234,7 +255,7 @@
 </footer>
 
 <script src="assets/logo-brasa.js" defer></script>
-<script src="pagina-3d.js" defer></script>
-<script type="module" src="assets/capsula3d.js"></script>
+<script src="pagina-3d.js?v=cinema" defer></script>
+<script type="module" src="assets/capsula3d.js?v=cinema"></script>
 </body>
 </html>

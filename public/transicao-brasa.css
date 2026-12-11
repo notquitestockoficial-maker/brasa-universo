@@ -1,0 +1,8 @@
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto }
+  ::view-transition-old(root) { animation: brasa-saida .18s ease-in both }
+  ::view-transition-new(root) { animation: brasa-entrada .32s ease-out both }
+}
+
+@keyframes brasa-saida { to { opacity: 0 } }
+@keyframes brasa-entrada { from { opacity: 0; transform: translateY(.32rem) } }

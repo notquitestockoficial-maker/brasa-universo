@@ -33,14 +33,87 @@
 // so carregam quando chegam perto da tela, pausam fora dela, e os olhos seguem o mouse
 (() => {
   const quadros = [...document.querySelectorAll('iframe.boneco[data-src]')];
+  const lucas = document.querySelector('.lucas-arte');
+  const cenaLucas = lucas?.querySelector('.boneco');
   const manda = (f, d) => { if (f.contentWindow) f.contentWindow.postMessage(d, location.origin); };
-  const io = new IntersectionObserver(es => es.forEach(x => { const f = x.target; if (x.isIntersecting && !f.src) f.src = f.dataset.src; f.visivel = x.isIntersecting; manda(f, { rodar: x.isIntersecting }); }), { rootMargin: '300px' });
+  const deveRodar = f => f.visivel && !document.hidden && (f !== cenaLucas || lucas.dataset.cena === '2');
+  const sincroniza = f => {
+    const rodar = deveRodar(f);
+    if (rodar && !f.hasAttribute('src')) {
+      f.src = f.dataset.src;
+      f.addEventListener('load', () => manda(f, { rodar: deveRodar(f) }), { once: true });
+    } else if (f.hasAttribute('src')) manda(f, { rodar });
+  };
+  const io = new IntersectionObserver(es => es.forEach(x => {
+    x.target.visivel = x.isIntersecting;
+    sincroniza(x.target);
+  }), { rootMargin: '300px' });
   quadros.forEach(f => io.observe(f));
   // no maximo um aviso por quadro, mesmo com o mouse correndo
   let ultimo = null, marcado = false;
-  const avisar = () => { marcado = false; const e = ultimo; quadros.forEach(f => { if (!f.visivel) return; const r = f.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .25; manda(f, { olhar: [(e.clientX - cx) / (innerWidth * .5), (e.clientY - cy) / (innerHeight * .5)] }); }); };
+  const avisar = () => { marcado = false; const e = ultimo; quadros.forEach(f => { if (!deveRodar(f)) return; const r = f.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .25; manda(f, { olhar: [(e.clientX - cx) / (innerWidth * .5), (e.clientY - cy) / (innerHeight * .5)] }); }); };
   addEventListener('pointermove', e => { ultimo = e; if (!marcado) { marcado = true; requestAnimationFrame(avisar); } }, { passive: true });
-  document.addEventListener('visibilitychange', () => quadros.forEach(f => manda(f, { rodar: !document.hidden && !!f.visivel })));
+  document.addEventListener('visibilitychange', () => quadros.forEach(sincroniza));
+
+  if (!cenaLucas) return;
+  const secao = lucas.closest('.s-lucas');
+  const passos = [...secao.querySelectorAll('.lucas-passo')];
+  const narra = matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 761px) and (min-height: 580px), (prefers-reduced-motion: no-preference) and (max-width: 760px) and (min-height: 640px)');
+  let pendente = false;
+  function atualizarCena() {
+    pendente = false;
+    secao.classList.toggle('narra', narra.matches);
+    const indice = narra.matches ? passos.findLastIndex(passo => passo.getBoundingClientRect().top < innerHeight * .63) : 0;
+    const cena = String(Math.max(indice, 0));
+    if (lucas.dataset.cena === cena) return;
+    lucas.dataset.cena = cena;
+    sincroniza(cenaLucas);
+  }
+  function pedirCena() {
+    if (pendente) return;
+    pendente = true;
+    requestAnimationFrame(atualizarCena);
+  }
+  addEventListener('scroll', pedirCena, { passive: true });
+  addEventListener('resize', pedirCena);
+  narra.addEventListener('change', pedirCena);
+  pedirCena();
+})();
+
+// Foto do topo: um único trecho curto, parado quando sai da tela.
+(() => {
+  const video = document.querySelector('.hero-midia video[data-src]');
+  if (!video || navigator.connection?.saveData) return;
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)');
+  let visivel = false;
+  function atualizar() {
+    if (reduz.matches || !visivel || document.hidden) {
+      video.pause();
+      return;
+    }
+    if (!video.hasAttribute('src')) video.src = video.dataset.src;
+    if (!video.ended) video.play().catch(() => {});
+  }
+  video.addEventListener('playing', () => video.classList.add('tocando'), { once: true });
+  new IntersectionObserver(([entrada]) => {
+    visivel = entrada.isIntersecting;
+    atualizar();
+  }, { threshold: .18 }).observe(video);
+  reduz.addEventListener('change', atualizar);
+  document.addEventListener('visibilitychange', atualizar);
+})();
+
+// O texto continua visível mesmo se o efeito não puder rodar.
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const revelar = new IntersectionObserver((entradas, observador) => {
+    for (const entrada of entradas) {
+      if (!entrada.isIntersecting) continue;
+      entrada.target.classList.add('revelando');
+      observador.unobserve(entrada.target);
+    }
+  }, { threshold: .2 });
+  document.querySelectorAll('main h2, .lucas-passo h3').forEach(titulo => revelar.observe(titulo));
 })();
 
 // ---------- apoio com Pix: escolher o valor e copiar a chave ----------

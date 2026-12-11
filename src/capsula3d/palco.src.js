@@ -13,7 +13,7 @@ import { criarCapsula } from '../../public/assets/capsula-model.js';
 
 const $ = s => document.querySelector(s);
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, suave = u => { u = lim(u); return u * u * (3 - 2 * u); };
-const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches, celular = matchMedia('(max-width: 760px), (pointer: coarse)').matches,
+const reduz = matchMedia('(prefers-reduced-motion: reduce)'), celular = matchMedia('(max-width: 760px), (pointer: coarse)').matches,
   // aparelho fraco (pouca memoria, poucos nucleos ou economia de dados): menos pixels, sem MSAA, menos particulas
   fraco = (celular && ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4)) || !!(navigator.connection && navigator.connection.saveData);
 function iniciar(canvas, palco, modo) {
@@ -84,14 +84,28 @@ function iniciar(canvas, palco, modo) {
   composer.addPass(new RenderPass(cena, camera)); composer.addPass(frisos); composer.addPass(bloom); composer.addPass(new OutputPass());
 
   // ---------- tamanho e qualidade ----------
-  let qualidade = Math.min(devicePixelRatio || 1, fraco ? (mata ? 1 : .85) : mata ? (celular ? 1.25 : 1.5) : (celular ? 1 : 1.25)), piso = fraco ? .6 : celular ? .75 : 1, meio = false, pula = false;
-  function tamanho() { const w = palco.clientWidth, h = palco.clientHeight; R.setPixelRatio(qualidade); R.setSize(w, h, false); composer.setPixelRatio(qualidade); composer.setSize(w, h); alvoId.setSize(Math.round(w * qualidade), Math.round(h * qualidade)); frisos.uniforms.px.value.set(1 / (w * qualidade), 1 / (h * qualidade)).multiplyScalar(Math.max(1, qualidade * .7)); bloom.resolution.set(w * qualidade / 2, h * qualidade / 2); camera.aspect = w / h; camera.fov = w < 760 ? 40 : 28; camera.updateProjectionMatrix(); brasas.material.uniforms.escala.value = h * qualidade / 260; }
+  let qualidade = Math.min(devicePixelRatio || 1, fraco ? (mata ? 1 : .85) : mata ? (celular ? 1.5 : 2) : (celular ? 1 : 1.25)), piso = fraco ? .6 : celular ? .75 : 1, meio = false, pula = false, redesenhar = true;
+  function tamanho() {
+    const w = palco.clientWidth, h = palco.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(qualidade, Math.sqrt(2400000 / (w * h)));
+    R.setPixelRatio(dpr); R.setSize(w, h, false);
+    composer.setPixelRatio(dpr); composer.setSize(w, h);
+    alvoId.setSize(Math.round(w * dpr), Math.round(h * dpr));
+    frisos.uniforms.px.value.set(1 / (w * dpr), 1 / (h * dpr)).multiplyScalar(Math.max(1, dpr * .7));
+    camera.aspect = w / h;
+    camera.fov = mata ? 32 : w < 760 ? 40 : 28;
+    camera.updateProjectionMatrix();
+    brasas.material.uniforms.escala.value = h * dpr / 260;
+    redesenhar = true;
+  }
   addEventListener('resize', tamanho); tamanho();
+  reduz.addEventListener('change', () => { redesenhar = true; });
 
   // ---------- quanto a capsula abre: mouse para o lado, dedo arrastando ou teclado ----------
   const DUR = cap.DUR; let alvo = 0, p = 0, mx = .5, my = .5, smx = .5, smy = .5, mexeu = false;
   const definir = (k, deControle) => { alvo = lim(k) * DUR; mexeu = true; if (!deControle && controle) controle.value = Math.round(lim(k) * 100); };
-  if (mata) palco.addEventListener('pointermove', e => { const r = palco.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; mx = x; my = (e.clientY - r.top) / r.height; if (e.pointerType === 'mouse' || e.pressure > 0 || e.buttons) definir(suave((x - .22) / .6)); }, { passive: true });
+  if (mata) palco.addEventListener('pointermove', e => { if (reduz.matches) return; const r = palco.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; mx = x; my = (e.clientY - r.top) / r.height; if (e.pointerType === 'mouse' || e.pressure > 0 || e.buttons) definir(suave((x - .22) / .6)); }, { passive: true });
   if (controle) controle.addEventListener('input', () => definir(controle.value / 100, true));
 
   // ---------- so desenha quando o topo esta visivel ----------
@@ -100,19 +114,25 @@ function iniciar(canvas, palco, modo) {
   const foco = new T.Vector3(); let tempo = 0, ultimo = performance.now(), conta = 0, soma = 0, pAntes = 0;
   function quadro() {
     if (meio && (pula = !pula)) return;
-    const n = performance.now(), dt = Math.min(.1, (n - ultimo) / 1000); ultimo = n; if (!visivel || document.hidden || window.pausar3d) return; tempo += dt;
+    const n = performance.now(), dt = Math.min(.1, (n - ultimo) / 1000); ultimo = n;
+    if (!visivel || document.hidden || window.pausar3d) return;
+    const quieto = reduz.matches;
+    if (quieto && !redesenhar && p === (mata ? alvo : 0)) return;
+    redesenhar = false;
+    if (!quieto) tempo += dt;
     conta++; soma += dt; if (conta >= 60) { if (soma / conta > .028) { if (qualidade <= piso) meio = true; /* ja no minimo e ainda lento: desenha 30 vezes por segundo */ else if (qualidade > piso) qualidade = Math.max(piso, qualidade - .25); tamanho(); } conta = soma = 0; }
     // no topo: se ninguem mexer, a capsula entreabre sozinha uma vez e volta. Na vitrine: abre e fecha sozinha, sem parar
     const convite = !mexeu && tempo > 1.2 && tempo < 5.5 ? Math.sin(lim((tempo - 1.2) / 4.3) * Math.PI) * 2.4 : 0, ciclo = (tempo % 14) / 14, sozinha = DUR * suave(lim(ciclo < .5 ? (ciclo - .08) / .3 : (.92 - ciclo) / .3));
-    const quer = !mata ? sozinha : mexeu ? alvo : convite; p = reduz ? quer : mix(p, quer, 1 - Math.exp(-dt * 2.6)); if (Math.abs(p - quer) < .002) p = quer;
+    const quer = quieto ? (mata ? alvo : 0) : !mata ? sozinha : mexeu ? alvo : convite;
+    p = quieto ? quer : mix(p, quer, 1 - Math.exp(-dt * 2.6)); if (Math.abs(p - quer) < .002) p = quer;
     const abrindo = p >= pAntes - 1e-5; pAntes = p;
     cap.pose(p, tempo, abrindo, 0); fumaca(p, tempo, abrindo ? 1 : .2);
     U.led.value = 2.4; Motor.forcaLuz = .45; Motor.sincronizarLuzes(fraco ? 4 : celular ? 6 : 12);
     smx = mix(smx, mx, 1 - Math.exp(-dt * 3)); smy = mix(smy, my, 1 - Math.exp(-dt * 3));
-    const cel = palco.clientWidth < 760;
+    const cel = innerWidth < 760;
     if (mata) {
       // topo: a camera gira um pouco em volta da capsula seguindo o mouse
-      const a = .42 + (smx - .5) * .3, el = .14 + (smy - .5) * -.06 + p / DUR * .06, d = (cel ? 10.4 : 9) + p / DUR * (cel ? .6 : .5), ty = (cel ? 1.5 : .95) + p / DUR * .1;
+      const a = .42 + (quieto ? 0 : (smx - .5) * .3), el = .14 + (quieto ? 0 : (smy - .5) * -.06) + p / DUR * .06, d = (cel ? 6 : 6.7) + p / DUR * .6, ty = .95 + p / DUR * .1;
       foco.set(0, ty, 0); camera.position.set(Math.sin(a) * Math.cos(el) * d, ty + Math.sin(el) * d, Math.cos(a) * Math.cos(el) * d); camera.lookAt(foco); camera.updateMatrixWorld();
     } else {
       // vitrine: gira devagar em volta da capsula
@@ -127,7 +147,7 @@ function iniciar(canvas, palco, modo) {
   return { cena, camera, cap, Motor, frisos, bloom, pivo, qualidade: () => qualidade };
 }
 
-try { window.palco3d = iniciar($('#palco'), $('.s-hero'), 'topo'); document.body.classList.add('com-3d'); } catch (erro) { console.error(erro); document.body.classList.add('sem-3d'); }
+try { window.palco3d = iniciar($('#palco'), $('.hero-capsula-palco'), 'topo'); document.body.classList.add('com-3d'); } catch (erro) { console.error(erro); document.body.classList.add('sem-3d'); }
 // a vitrine so nasce quando a pessoa chega perto do fim da pagina
 const vitrine = $('#vitrine');
 if (vitrine) new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); try { window.vitrine3d = iniciar(vitrine, vitrine.parentElement, 'vitrine'); } catch (erro) { console.error(erro); } }, { rootMargin: '600px' }).observe(vitrine);
