@@ -33,10 +33,8 @@
 // so carregam quando chegam perto da tela, pausam fora dela, e os olhos seguem o mouse
 (() => {
   const quadros = [...document.querySelectorAll('iframe.boneco[data-src]')];
-  const lucas = document.querySelector('.lucas-arte');
-  const cenaLucas = lucas?.querySelector('.boneco');
   const manda = (f, d) => { if (f.contentWindow) f.contentWindow.postMessage(d, location.origin); };
-  const deveRodar = f => f.visivel && !document.hidden && (f !== cenaLucas || lucas.dataset.cena === '2');
+  const deveRodar = f => f.visivel && !document.hidden;
   const sincroniza = f => {
     const rodar = deveRodar(f);
     if (rodar && !f.hasAttribute('src')) {
@@ -55,52 +53,18 @@
   addEventListener('pointermove', e => { ultimo = e; if (!marcado) { marcado = true; requestAnimationFrame(avisar); } }, { passive: true });
   document.addEventListener('visibilitychange', () => quadros.forEach(sincroniza));
 
-  if (!cenaLucas) return;
-  const secao = lucas.closest('.s-lucas');
-  const passos = [...secao.querySelectorAll('.lucas-passo')];
-  const narra = matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 761px) and (min-height: 580px), (prefers-reduced-motion: no-preference) and (max-width: 760px) and (min-height: 640px)');
-  let pendente = false;
-  function atualizarCena() {
-    pendente = false;
-    secao.classList.toggle('narra', narra.matches);
-    const indice = narra.matches ? passos.findLastIndex(passo => passo.getBoundingClientRect().top < innerHeight * .63) : 0;
-    const cena = String(Math.max(indice, 0));
-    if (lucas.dataset.cena === cena) return;
-    lucas.dataset.cena = cena;
-    sincroniza(cenaLucas);
-  }
-  function pedirCena() {
-    if (pendente) return;
-    pendente = true;
-    requestAnimationFrame(atualizarCena);
-  }
-  addEventListener('scroll', pedirCena, { passive: true });
-  addEventListener('resize', pedirCena);
-  narra.addEventListener('change', pedirCena);
-  pedirCena();
 })();
 
-// Foto do topo: um único trecho curto, parado quando sai da tela.
+// Videos da capsula (topo e fim): tocam em loop so quando aparecem na tela.
+// Quem liga a economia de dados ve so a imagem parada.
 (() => {
-  const video = document.querySelector('.hero-midia video[data-src]');
-  if (!video || navigator.connection?.saveData) return;
-  const reduz = matchMedia('(prefers-reduced-motion: reduce)');
-  let visivel = false;
-  function atualizar() {
-    if (reduz.matches || !visivel || document.hidden) {
-      video.pause();
-      return;
-    }
-    if (!video.hasAttribute('src')) video.src = video.dataset.src;
-    if (!video.ended) video.play().catch(() => {});
-  }
-  video.addEventListener('playing', () => video.classList.add('tocando'), { once: true });
-  new IntersectionObserver(([entrada]) => {
-    visivel = entrada.isIntersecting;
-    atualizar();
-  }, { threshold: .18 }).observe(video);
-  reduz.addEventListener('change', atualizar);
-  document.addEventListener('visibilitychange', atualizar);
+  const videos = [...document.querySelectorAll('video.loop')];
+  const economia = !!navigator.connection?.saveData;
+  const atualizar = v => { if (v.visivel && !document.hidden && !economia) v.play().catch(() => {}); else v.pause(); };
+  const io = new IntersectionObserver(es => es.forEach(e => { e.target.visivel = e.isIntersecting; atualizar(e.target); }), { rootMargin: '200px' });
+  videos.forEach(v => io.observe(v));
+  const todos = () => videos.forEach(atualizar);
+  document.addEventListener('visibilitychange', todos);
 })();
 
 // O texto continua visível mesmo se o efeito não puder rodar.
@@ -113,7 +77,7 @@
       observador.unobserve(entrada.target);
     }
   }, { threshold: .2 });
-  document.querySelectorAll('main h2, .lucas-passo h3').forEach(titulo => revelar.observe(titulo));
+  document.querySelectorAll('main h2').forEach(titulo => revelar.observe(titulo));
 })();
 
 // ---------- apoio com Pix: escolher o valor e copiar a chave ----------

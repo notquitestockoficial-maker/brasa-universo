@@ -6,8 +6,12 @@
 <title>BRASA — A cápsula vai ler a sua vida</title>
 <meta name="description" content="No Brasa, ninguém escolhe a própria classe. A cápsula lê a sua vida e escolhe por você. Acompanhe o Lucas e descubra a sua.">
 <meta name="theme-color" content="#0c080b">
-<link rel="stylesheet" href="palco-3d.css?v=cinema">
+<link rel="stylesheet" href="palco-3d.css?v=video">
 <link rel="stylesheet" href="transicao-brasa.css">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/icone-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 </head>
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
@@ -24,9 +28,11 @@
 
 <main id="conteudo">
   <section class="s-hero" aria-labelledby="hero-titulo">
-    <div class="hero-midia" aria-hidden="true">
-      <img src="assets/brasa-topo-1920.webp" srcset="assets/brasa-topo-960.webp 960w, assets/brasa-topo-1920.webp 1920w" sizes="(max-width: 760px) 100vw, 65vw" width="1920" height="1080" alt="" fetchpriority="high">
-      <video muted playsinline preload="none" data-src="assets/brasa-foto-viva.mp4" tabindex="-1"></video>
+    <div class="hero-video" aria-hidden="true">
+      <video class="loop" autoplay muted loop playsinline preload="auto" poster="assets/capsula-topo.webp?v=2" width="1920" height="1080">
+        <source media="(max-width: 760px)" src="assets/capsula-topo-540.mp4?v=2" type="video/mp4">
+        <source src="assets/capsula-topo-1080.mp4?v=2" type="video/mp4">
+      </video>
     </div>
     <div class="hero-base">
       <p class="rotulo hero-rotulo">Uma série de @kauaniversoo</p>
@@ -35,13 +41,6 @@
         <a class="btn" href="#assistir">Assistir à série</a>
         <a class="btn btn-linha" href="#lucas">Conhecer o Lucas</a>
       </div>
-    </div>
-    <div class="hero-capsula">
-      <div class="hero-capsula-palco"><canvas id="palco" aria-hidden="true"></canvas></div>
-      <label class="abrir">
-        <span class="abrir-dica"><span class="so-mouse">Passe o mouse para o lado</span><span class="so-dedo">Arraste para o lado</span> para abrir a cápsula</span>
-        <input id="abrir-capsula" type="range" min="0" max="100" value="0" aria-label="Abrir a cápsula">
-      </label>
     </div>
   </section>
 
@@ -61,26 +60,14 @@
 
   <!-- ========== LUCAS ========== -->
   <section id="lucas" class="s-lucas" aria-labelledby="lucas-titulo">
-    <figure class="lucas-arte" data-cena="0" aria-hidden="true">
-      <img class="lucas-quadro" data-quadro="0" src="assets/brasa-formatura.webp" width="540" height="960" alt="" loading="lazy" decoding="async">
-      <img class="lucas-quadro" data-quadro="1" src="assets/capsula-site-v2.webp" width="1920" height="1080" alt="" loading="lazy" decoding="async">
+    <figure class="lucas-arte">
       <iframe class="boneco" data-src="/serie/lucas/" title="Lucas animado: acena, cruza os braços e olha para os cantos da tela" tabindex="-1"></iframe>
     </figure>
     <div class="lucas-texto">
-      <div class="lucas-passo">
-        <p class="rotulo">Jogador 01 <span class="ponto">·</span> O protagonista</p>
-        <h2 id="lucas-titulo" class="titulo-nome">Lucas</h2>
-        <p class="lucas-gancho">Riram dele na escola. A cápsula viu outra coisa.</p>
-        <p>Lucas sofreu bullying na escola. Depois de formado, foi trabalhar numa cafeteria e juntou cada centavo para entrar em Brasa.</p>
-      </div>
-      <div class="lucas-passo">
-        <h3>A cápsula lê sua vida.</h3>
-        <p>Quando Lucas deitou na cápsula, ela leu a vida dele e escolheu a classe Assassino.</p>
-      </div>
-      <div class="lucas-passo">
-        <h3>A primeira Marca de Brasa.</h3>
-        <p>Lá dentro, a adaga deixa uma marca de brasa, e Lucas aparece ao lado dela.</p>
-      </div>
+      <p class="rotulo">Jogador 01 <span class="ponto">·</span> O protagonista</p>
+      <h2 id="lucas-titulo" class="titulo-nome">Lucas</h2>
+      <p class="lucas-gancho">Riram dele na escola. A cápsula viu outra coisa.</p>
+      <p>Lucas sofreu bullying na escola. Depois de formado, foi trabalhar numa cafeteria e juntou cada centavo para entrar em Brasa. Quando deitou na cápsula, ela leu a vida dele e escolheu: assassino. Lá dentro, a adaga deixa uma marca de brasa, e ele aparece ao lado dela.</p>
       <p class="lucas-autor"><b>Quem está por trás.</b> O Lucas nasceu da história do Kauan, o criador da série (<a href="https://www.instagram.com/kauaniversoo/" target="_blank" rel="noopener noreferrer">@kauaniversoo</a>). Ele também passou por bullying e transformou isso no Brasa: a história de alguém que foi subestimado e encontra o próprio lugar.</p>
       <dl class="ficha">
         <div><dt>Classe</dt><dd>Assassino</dd></div>
@@ -170,7 +157,12 @@
 
   <!-- ========== SUA VEZ: fundo preto e a capsula 3D abrindo e fechando sozinha ========== -->
   <section id="entrar" class="s-cta" aria-labelledby="entrar-titulo">
-    <canvas id="vitrine" aria-hidden="true"></canvas>
+    <div class="cta-video" aria-hidden="true">
+      <video class="loop" muted loop playsinline preload="none" poster="assets/capsula-fim.webp?v=2" width="1920" height="1080">
+        <source media="(max-width: 760px)" src="assets/capsula-fim-540.mp4?v=2" type="video/mp4">
+        <source src="assets/capsula-fim-1080.mp4?v=2" type="video/mp4">
+      </video>
+    </div>
     <div class="cta-texto">
       <p class="rotulo">Sua vez</p>
       <h2 id="entrar-titulo">Deite na cápsula.</h2>
@@ -255,7 +247,6 @@
 </footer>
 
 <script src="assets/logo-brasa.js" defer></script>
-<script src="pagina-3d.js?v=cinema" defer></script>
-<script type="module" src="assets/capsula3d.js?v=cinema"></script>
+<script src="pagina-3d.js?v=video2" defer></script>
 </body>
 </html>
