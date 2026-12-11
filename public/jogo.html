@@ -2,28 +2,26 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>BRASA — Jogue como Lucas</title>
   <link rel="stylesheet" href="styles.css">
-  <style>html,body{margin:0;height:100%;background:#18121a;overflow:hidden}
-#aventura{max-width:none;margin:0;padding:0;height:100%}
-#aventura>.eyebrow,#aventura>h2,#aventura>.intro,#adventure-fullscreen,#player-banner{display:none!important}
-#aventura .adventure-shell{height:100%;margin:0;border:0;border-radius:0}
-#adventure-stage{width:100%;height:100%!important;height:100dvh!important;min-height:0;max-height:none;border-radius:0}</style>
-  <script type="module" src="assets/aventura.js"></script>
-  <script defer src="aventura-tela.js"></script>
+  <link rel="stylesheet" href="jogo.css">
+  <script type="module" src="assets/aventura.js?v=modo-jogo"></script>
+  <script defer src="aventura-tela.js?v=2"></script>
 </head>
 <body>
-<!-- So o jogo "Jogue como Lucas", ocupando a tela toda. A pagina 3D abre isto em tela cheia. -->
     <aside class="player-banner wrap" id="player-banner" hidden aria-label="Seu personagem">
       <img class="pb-face" alt="" width="88" height="88">
       <div><p class="pb-kicker">Jogador</p><p class="pb-name"></p><p class="pb-meta">Classe <b class="pb-class"></b></p><p class="pb-desc"></p></div>
     </aside>
-  <section id="aventura" class="wrap adventure" aria-labelledby="adventure-title">
-    <p class="eyebrow">Aventura 2.5D · Fiel aos Episódios</p>
-    <h2 id="adventure-title">Jogue como Lucas</h2>
-    <p class="intro">Viva os passos de Lucas dentro de Brasa — da Floresta de Cinzas (Ep 2) ao Corvo e às Três Guildas (Ep 4), com cortes da série, tela cinza de sequência, dano, checkpoints, inventário e tela de XP.</p>
+  <main id="aventura" class="adventure game-page" aria-labelledby="adventure-title" data-fullscreen-root>
+    <header class="game-toolbar">
+      <a href="/#explorar">Voltar ao site</a>
+      <h1 id="adventure-title">Jogo do Brasa</h1>
+      <button type="button" class="soft" id="adventure-fullscreen" aria-pressed="false" aria-label="Tela cheia" hidden><span>Tela cheia</span></button>
+    </header>
+    <p id="game-fullscreen-status" role="status"></p>
     <div class="adventure-shell">
       <div class="adv-topbar" id="adventure-topbar" hidden>
         <div class="adv-identity">
@@ -153,7 +151,6 @@
         </div>
 
         <button type="button" class="soft" id="adventure-inv-toggle" aria-label="Inventário" aria-expanded="false" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2M5 12h14M10 12v3h4v-3"/></svg></button>
-        <button type="button" class="soft" id="adventure-fullscreen" aria-label="Abrir em tela cheia" title="Abrir em tela cheia" aria-pressed="false"><span aria-hidden="true">⛶</span></button>
         <button type="button" class="soft" id="adventure-pause" aria-pressed="false" aria-controls="adventure-pause-panel" hidden>Pausar</button>
         <section class="adventure-start adv-pause-panel" id="adventure-pause-panel" aria-labelledby="adventure-pause-title" hidden>
           <div><h3 id="adventure-pause-title">Jogo pausado</h3><button class="primary" id="adventure-resume" type="button">Continuar jogo</button></div>
@@ -194,6 +191,6 @@
         <p id="adventure-status" role="status"></p>
       </div>
     </div>
-  </section>
+  </main>
 </body>
 </html>

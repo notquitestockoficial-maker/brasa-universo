@@ -3085,6 +3085,7 @@ let paused=false;
 const pauseButton=$('adventure-pause');
 const pausePanel=$('adventure-pause-panel');
 const resumeButton=$('adventure-resume');
+const standaloneGame=ui.stage.closest('[data-fullscreen-root]');
 const lockedOutside=new Set();
 function releaseOutside() {
   for (const node of lockedOutside) node.inert=false;
@@ -3099,7 +3100,7 @@ function setPaused(value) {
     releaseOutside();
     resumeButton.focus({preventScroll:true});
   } else {
-    for (let node=ui.stage; node.parentElement && node!==document.body; node=node.parentElement) {
+    for (let node=ui.stage; !standaloneGame && node.parentElement && node!==document.body; node=node.parentElement) {
       for (const sibling of node.parentElement.children) {
         if (sibling===node || sibling.inert || sibling.matches('script,style')) continue;
         sibling.inert=true;

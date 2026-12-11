@@ -54,30 +54,26 @@
   });
 })();
 
-// ---------- conta e jogo abrem aqui mesmo, por cima da pagina (sem sair para outro site) ----------
+// ---------- conta abre por cima da página ----------
 (() => {
   let aberta = null;
   function fechar() {
-    if (!aberta) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (!aberta) return;
     aberta.remove(); aberta = null; document.documentElement.classList.remove('com-sobreposicao'); window.pausar3d = false;
   }
-  function abrir(tipo) {
+  function abrirConta() {
     fechar();
     const caixa = document.createElement('div'), quadro = document.createElement('iframe');
-    caixa.className = 'sobreposicao ' + tipo; caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true');
-    caixa.setAttribute('aria-label', tipo === 'jogo' ? 'Jogue como Lucas' : 'Conta do Brasa');
-    quadro.src = tipo === 'jogo' ? '/jogo.html' : '/conta.html'; quadro.title = caixa.getAttribute('aria-label'); quadro.allow = 'fullscreen; autoplay';
+    caixa.className = 'sobreposicao'; caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true');
+    caixa.setAttribute('aria-label', 'Conta do Brasa');
+    quadro.src = '/conta.html'; quadro.title = 'Conta do Brasa'; quadro.allow = 'autoplay';
     caixa.append(quadro);
-    if (tipo === 'jogo') { const x = document.createElement('button'); x.className = 'fechar'; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Fechar o jogo'); x.addEventListener('click', fechar); caixa.append(x); }
     document.body.append(caixa); aberta = caixa; document.documentElement.classList.add('com-sobreposicao');
     window.pausar3d = true; // a capsula para de desenhar enquanto a tela esta coberta
-    // o jogo ja abre em tela cheia (precisa ser no mesmo clique)
-    if (tipo === 'jogo' && caixa.requestFullscreen) caixa.requestFullscreen().catch(() => {});
     quadro.addEventListener('load', () => { try { quadro.contentWindow.focus(); } catch {} });
   }
-  document.addEventListener('click', e => { const a = e.target.closest('[data-abrir]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); abrir(a.dataset.abrir); });
+  document.addEventListener('click', e => { const a = e.target.closest('[data-abrir="conta"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); abrirConta(); });
   addEventListener('message', e => { if (e.origin === location.origin && e.data === 'conta-fechou') fechar(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && aberta && aberta.classList.contains('jogo') && !document.fullscreenElement) fechar(); });
   // links antigos: /3d.html#conta abre a conta
-  if (location.hash === '#conta') abrir('conta');
+  if (location.hash === '#conta') abrirConta();
 })();
