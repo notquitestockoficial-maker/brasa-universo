@@ -250,6 +250,14 @@ const ACOES = {
   olhar: { per: 2.3, chao: true, f: (t, w, T0) => { const E = passo(w, .42, 0, .8, .1), D = passo(w + PI, .42, 0, .8, .1), l = (T0 % 7) / 7 * 7, o = suave((l - 1.2) / 1.1) - suave((l - 3.9) / 1.2); return pose({ coxaE: E.coxa, joelhoE: E.joelho, coxaD: D.coxa, joelhoD: D.joelho, ombE: -.36 * sin(w), ombD: .36 * sin(w), cotE: .25 + .2 * max(0, -sin(w)), cotD: .25 + .2 * max(0, sin(w)), oabreE: .09, oabreD: .09, lean: .06, giro: .11 * sin(w) + .12 * o, qGiro: -.08 * sin(w), hy: -.08 * sin(w) + .85 * o, hp: .03 - .05 * o }); } },
 };
 ACOES.andando.per = ACOES.olhar.per = 1.15;
+// ---------- entrada na capsula (EP 1): aperta o botao, senta na beirada, gira as pernas para dentro e deita ----------
+// fase 0 = em pe, 1 = sentado na beirada, 2 = sentado com as pernas esticadas no banco, 3 = deitado de costas
+const BEIRA = pose({ coxaE: 1.42, coxaD: 1.48, joelhoE: 1.38, joelhoD: 1.5, cabreE: .1, cabreD: .1, lean: .12, ombE: -.25, ombD: -.25, oabreE: .42, oabreD: .42, cotE: .35, cotD: .35, hp: .06 });
+const LONGO = pose({ coxaE: 1.5, coxaD: 1.5, joelhoE: .08, joelhoD: .05, peE: -1.42, peD: -1.45, cabreE: .06, cabreD: .06, lean: .1, ombE: -.35, ombD: -.35, oabreE: .38, oabreD: .38, cotE: .3, cotD: .3, hp: .1 });
+const DEITADO = pose({ qLean: -1.3, coxaE: .27, coxaD: .27, joelhoE: .06, joelhoD: .04, peE: -1.5, peD: -1.52, cabreE: .05, cabreD: .05, ombE: -.02, ombD: -.02, oabreE: .14, oabreD: .14, cotE: .12, cotD: .12, hp: .22 });
+let faseCapsula = 0;
+ACOES.capsula = { solto: true, f: () => chaves([[0, NEUTRA], [1, BEIRA], [2, LONGO], [3, DEITADO]], faseCapsula) };
+ACOES.apertar = { per: 1e9, f: t => chaves([[0, NEUTRA], [.45, pose({ ...NEUTRA, lean: .6, hp: .12, coxaE: .4, coxaD: .3, joelhoE: .6, joelhoD: .55, ombD: .95, oabreD: .12, cotD: .3, punD: -.2, ombE: -.1, oabreE: .2 })], [.7, pose({ ...NEUTRA, lean: .85, hp: .05, coxaE: .55, coxaD: .45, joelhoE: .85, joelhoD: .8, ombD: .7, oabreD: .1, cotD: .05, punD: -.35, ombE: -.1, oabreE: .2 })], [.95, pose({ ...NEUTRA, lean: .85, hp: .05, coxaE: .55, coxaD: .45, joelhoE: .85, joelhoD: .8, ombD: .7, oabreD: .1, cotD: .05, punD: -.35, ombE: -.1, oabreE: .2 })], [1.5, pose({ ...NEUTRA, lean: .05, hp: -.1 })]], t) };
 
 let acao = 'parado', tA = 0, antes = NEUTRA, ultima = NEUTRA, troca = 1;
 function poeAcao(n) { if (n === acao) { tA = 0; return; } antes = ultima; troca = 0; acao = n; tA = 0; ultEv = -1; const A = ACOES[n]; if (!A.mao) leva.forEach((L, i) => { if (L.na === 'mao') moverAdaga(i, 'bainha'); }); }
@@ -273,8 +281,9 @@ function aplica(p) {
     pontoPe.copy(s).applyMatrix4(L.tornozelo.matrixWorld).applyMatrix4(espacoDoModelo);
     baixo = min(baixo, pontoPe.y);
   }
-  raiz.position.y = -baixo + p.lift; raiz.updateMatrixWorld(true);
+  raiz.position.y = (soltoAgora ? raizBase : -baixo) + p.lift; raiz.updateMatrixWorld(true);
 }
+let soltoAgora = false, raizBase = 0;
 
 
 function update(dt, nextAction) {
@@ -289,6 +298,7 @@ function update(dt, nextAction) {
   let p = A.f(loc, w, tA); if (A.lift) p = { ...p, lift: A.lift(loc) };
   if (A.voo) p = { ...p, lift: A.voo * suave((abs(sin(w)) - .55) / .4) };
   const pf = troca < 1 ? lerp(antes, p, suave(troca)) : p; ultima = pf;
+  soltoAgora = !!A.solto;
   aplica(pf);
   // adagas: indo para a mao/bainha, voando ou surgindo de brasa
   leva.forEach((L, i) => { const a = ADAGA[i]; if (L.k < 1) { L.k = min(1, L.k + dt / .22); const k = suave(L.k); a.position.lerpVectors(L.de, L.para, k); a.quaternion.copy(L.deQ).slerp(L.paraQ, k); }
@@ -319,6 +329,7 @@ function update(dt, nextAction) {
   piscar -= dt; const fecha = piscar < .12 ? 1 - abs(piscar - .06) / .06 : 0; OLHOS.forEach(o => o.scale.y = .088 * (1 - .92 * lim(fecha))); if (piscar < 0) piscar = 2.2 + Math.random() * 2.5;
 }
 aplica(NEUTRA);
+raizBase = raiz.position.y;
 if (civilian) showEquipment('none');
-return {group: raiz, update, showEquipment};
+return {group: raiz, update, showEquipment, setCapsulePhase: v => { faseCapsula = lim(v, 0, 3); }};
 }

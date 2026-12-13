@@ -88,6 +88,86 @@ function drawPhone() {
   });
 }
 
+
+// Cartões dos objetos do quarto, no mesmo formato do pôster e do celular.
+function card(draw) {
+  return canvas(360, 480, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#2b2547'); bg.addColorStop(1, '#3b2a3a');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    const glow = g.createRadialGradient(w / 2, h * .48, 20, w / 2, h * .48, 200);
+    glow.addColorStop(0, '#ffc87344'); glow.addColorStop(1, '#ffc87300');
+    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e8913f'; g.lineWidth = 4; g.strokeRect(10, 10, w - 20, h - 20);
+    g.lineJoin = g.lineCap = 'round';
+    draw(g, w, h);
+  });
+}
+
+// Capelo preto da formatura com o cordão e a borla dourados.
+function drawCap() {
+  return card((g, w) => {
+    const cx = w / 2;
+    g.fillStyle = '#1c1d2e';
+    g.beginPath(); g.moveTo(cx - 88, 250); g.quadraticCurveTo(cx, 300, cx + 88, 250); g.lineTo(cx + 80, 320);
+    g.quadraticCurveTo(cx, 352, cx - 80, 320); g.closePath(); g.fill();
+    g.fillStyle = '#2c2d44';
+    g.beginPath(); g.moveTo(cx, 150); g.lineTo(cx + 150, 225); g.lineTo(cx, 300); g.lineTo(cx - 150, 225); g.closePath(); g.fill();
+    g.strokeStyle = '#11121d'; g.lineWidth = 5; g.stroke();
+    g.fillStyle = '#eda94d'; g.beginPath(); g.arc(cx, 225, 9, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#eda94d'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(cx, 225); g.quadraticCurveTo(cx + 70, 228, cx + 112, 246); g.lineTo(cx + 112, 318); g.stroke();
+    g.fillStyle = '#eda94d';
+    for (let i = -3; i <= 3; i++) g.fillRect(cx + 106 + i * 2.2, 316, 3, 46 - Math.abs(i) * 3);
+    g.fillStyle = '#c8873a'; g.fillRect(cx + 102, 312, 20, 9);
+  });
+}
+
+// Foguete de brinquedo branco e vermelho da prateleira.
+function drawRocket() {
+  return card((g, w) => {
+    const cx = w / 2;
+    g.fillStyle = '#ffd27a';
+    for (const [x, y] of [[70, 90], [290, 120], [80, 380], [280, 360], [130, 60]]) { g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#f08a2e';
+    g.beginPath(); g.moveTo(cx - 26, 360); g.quadraticCurveTo(cx, 440, cx + 26, 360); g.closePath(); g.fill();
+    g.fillStyle = '#ffd36a';
+    g.beginPath(); g.moveTo(cx - 14, 360); g.quadraticCurveTo(cx, 410, cx + 14, 360); g.closePath(); g.fill();
+    g.fillStyle = '#d8453c';
+    for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(cx + sgn * 40, 280); g.lineTo(cx + sgn * 82, 352); g.lineTo(cx + sgn * 40, 345); g.closePath(); g.fill(); }
+    g.fillStyle = '#f2ece6';
+    g.beginPath(); g.moveTo(cx - 42, 350); g.lineTo(cx - 42, 190); g.quadraticCurveTo(cx - 40, 120, cx, 70);
+    g.quadraticCurveTo(cx + 40, 120, cx + 42, 190); g.lineTo(cx + 42, 350); g.closePath(); g.fill();
+    g.strokeStyle = '#2a2430'; g.lineWidth = 5; g.stroke();
+    g.fillStyle = '#d8453c';
+    g.beginPath(); g.moveTo(cx - 30, 140); g.quadraticCurveTo(cx, 60, cx + 30, 140); g.quadraticCurveTo(cx, 150, cx - 30, 140); g.fill();
+    g.fillRect(cx - 42, 318, 84, 18);
+    g.fillStyle = '#2a2430'; g.beginPath(); g.arc(cx, 220, 27, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#7fb6e8'; g.beginPath(); g.arc(cx, 220, 20, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d6ecff'; g.beginPath(); g.arc(cx - 7, 213, 6, 0, Math.PI * 2); g.fill();
+  });
+}
+
+// Avental laranja do trabalho, pendurado no gancho.
+function drawApron() {
+  return card((g, w) => {
+    const cx = w / 2;
+    g.fillStyle = '#6b4532'; g.fillRect(cx - 110, 70, 220, 16);
+    g.fillStyle = '#b8892f'; g.beginPath(); g.arc(cx, 92, 10, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#d8723a'; g.lineWidth = 9;
+    g.beginPath(); g.moveTo(cx - 52, 150); g.quadraticCurveTo(cx - 10, 80, cx, 96); g.quadraticCurveTo(cx + 10, 80, cx + 52, 150); g.stroke();
+    g.fillStyle = '#c8602e';
+    g.beginPath(); g.moveTo(cx - 55, 150); g.lineTo(cx + 55, 150); g.lineTo(cx + 62, 230); g.lineTo(cx + 96, 250);
+    g.lineTo(cx + 92, 420); g.quadraticCurveTo(cx, 436, cx - 92, 420); g.lineTo(cx - 96, 250); g.lineTo(cx - 62, 230); g.closePath(); g.fill();
+    g.strokeStyle = '#7d3a1e'; g.lineWidth = 5; g.stroke();
+    g.strokeStyle = '#d8723a'; g.lineWidth = 8;
+    g.beginPath(); g.moveTo(cx - 96, 252); g.quadraticCurveTo(cx - 130, 300, cx - 118, 330); g.stroke();
+    g.beginPath(); g.moveTo(cx + 96, 252); g.quadraticCurveTo(cx + 130, 300, cx + 118, 330); g.stroke();
+    g.fillStyle = '#8e3f24'; g.fillRect(cx - 60, 320, 120, 60);
+    g.strokeStyle = '#6e2f1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, 320); g.lineTo(cx, 380); g.stroke();
+  });
+}
+
 export function createBedroom(T, group, addStatic, makePropGroup) {
   const resources = new Set();
   const box = (color, pos, size, lit) => addStatic('box', color, pos, size, lit);
@@ -263,10 +343,19 @@ export function createBedroom(T, group, addStatic, makePropGroup) {
     poseCapsule,
     drawingUrl: posterCanvas.toDataURL(),
     phoneUrl: phoneCanvas.toDataURL(),
+    capUrl: drawCap().toDataURL(),
+    rocketUrl: drawRocket().toDataURL(),
+    apronUrl: drawApron().toDataURL(),
     // Área onde o Lucas anda e enquadramento da câmera, na escala deste quarto.
     bounds: { minX: -W + .9, maxX: W - .9, minZ: BACK + .9, maxZ: FRONT - .8 },
     camera: { aimY: 2.35, height: 7.2, heightPortrait: 8.2, dist: 12.6, distPortrait: 15.2 },
-    lie: { approachZ: 1.35 * k, seatY: .81 * k, aimY: 1.73 * k, camX: 3.6 * k, camY: 4.9 * k, camZ: 7.4 * k, camZPortrait: 9.8 * k },
+    // Pontos da entrada na cápsula, medidos com a cápsula nesta escala e o Lucas de 4,46 de altura.
+    lie: {
+      buttonDX: 1.13, buttonDZ: 2.08, hipDX: -.15, frontDZ: 1.95, edgeDZ: .78,
+      edgeY: -.27, seatY: -.45, lieY: -.45,
+      aimY: 1.73 * k, camX: 3.6 * k, camY: 4.9 * k, camZ: 7.4 * k, camZPortrait: 9.8 * k,
+      closeAimDX: 1.9, closeAimY: 2.0, closeCamX: 3.4, closeCamY: 4.7, closeCamZ: 5.6, closeCamZPortrait: 7.8,
+    },
     points: [
       { id: 'desenho', mesh: poster.group },
       { id: 'avental', mesh: apron.group },

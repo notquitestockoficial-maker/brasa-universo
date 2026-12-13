@@ -1,8 +1,8 @@
 import * as T from './three/three.module.js';
-import { createLucas } from './lucas-model.js';
+import { createLucas } from './lucas-model.js?v=capsula-ep1';
 import { criarCacadores, criarCorvo, criarFregueses } from './brasa-elenco-adaptado.js';
 import { criarFerreiro, criarGuardiao } from './brasa-modelos-serie.js';
-import { createBedroom } from './quarto-lucas.js';
+import { createBedroom } from './quarto-lucas.js?v=capsula-ep1';
 
 const $ = (id) => document.getElementById(id);
 
@@ -98,10 +98,10 @@ const CMD_BUTTONS = {
 
 const bedroomDetails = {
   desenho: { title: 'Desenho do Lucas', text: 'Um personagem de capuz desenhado no papel.' },
-  avental: { title: 'Avental da padaria', text: 'O avental do trabalho onde Lucas juntou dinheiro para a cápsula.' },
-  formatura: { title: 'Chapéu de formatura', text: 'O capelo com o cordão dourado da formatura do Lucas.' },
+  avental: { title: 'Avental da padaria', text: 'O avental do trabalho onde Lucas juntou dinheiro para a cápsula.', image: 'apronUrl', alt: 'Avental laranja pendurado num gancho de madeira' },
+  formatura: { title: 'Chapéu de formatura', text: 'O capelo com o cordão dourado da formatura do Lucas.', image: 'capUrl', alt: 'Capelo preto de formatura com cordão e borla dourados' },
   celular: { title: 'Celular do Lucas', text: 'A tela de pagamento da Cápsula Brasa: vinte mil no Pix e dez mil no cartão, em 10× de R$ 1.000.', image: 'phoneUrl', alt: 'Tela de pagamento da Cápsula Brasa com Pix de R$ 20.000 e cartão de R$ 10.000 em 10 vezes de R$ 1.000' },
-  foguete: { title: 'Foguete de brinquedo', text: 'Fica na prateleira, ao lado dos livros, desde que o Lucas era criança.' },
+  foguete: { title: 'Foguete de brinquedo', text: 'Fica na prateleira, ao lado dos livros, desde que o Lucas era criança.', image: 'rocketUrl', alt: 'Foguete de brinquedo branco e vermelho com janela azul' },
 };
 const bedroomControls = document.createElement('div');
 bedroomControls.className = 'bedroom-controls';
@@ -295,7 +295,7 @@ const PHASES = [
           { role: 'info', text: 'Inventário: 0/12' },
         ],
         choreography: {
-          duration: 4.65,
+          duration: 10.6,
           kind: 'capsula',
           pose: 'olhar',
         },
@@ -2634,24 +2634,56 @@ function stepChoreography(dt) {
   }
 
   if (ch.kind === 'capsula') {
+    // Igual ao EP 1: anda até o painel, aperta o botão, a tampa abre, ele vira para a frente,
+    // senta na beirada, gira as pernas para dentro, deita, o capacete desce e a tampa fecha.
     const pod = world.bedroom.capsule.position;
-    const walk = T.MathUtils.smoothstep(t, 0, .49);
-    const climb = T.MathUtils.smoothstep(t, .50, .74);
-    const open = T.MathUtils.smoothstep(t, .01, .49);
-    const close = T.MathUtils.smoothstep(t, .75, 1);
-    const lie = world.bedroom.lie;
-    const approachX = pod.x - .45;
-    const approachZ = pod.z + lie.approachZ;
-    world.bedroom.poseCapsule(open - close, elapsed, t < .75);
-    pivot.position.set(T.MathUtils.lerp(c.startPosition.x, approachX, walk), lie.seatY * climb,
-      T.MathUtils.lerp(c.startPosition.z, approachZ, walk) - lie.approachZ * climb);
-    yaw = t < .49 ? Math.atan2(approachX - c.startPosition.x, approachZ - c.startPosition.z) : Math.PI;
-    pivot.rotation.z = Math.PI / 2 * climb;
-    if (t > .92 && !c.throwFired) {
-      c.throwFired = true;
-      spawnBurst({ x: pod.x, y: lie.aimY, z: pod.z }, 0xff9a64);
+    const L = world.bedroom.lie;
+    const s = c.elapsed;
+    const ss = (a, b) => T.MathUtils.smoothstep(s, a, b);
+    const btn = { x: pod.x + L.buttonDX, z: pod.z + L.buttonDZ };
+    const front = { x: pod.x + L.hipDX, z: pod.z + L.frontDZ };
+    const opening = ss(2.25, 5.2), closing = ss(7.6, 10.0);
+    world.bedroom.poseCapsule(opening - closing, elapsed, s < 7.6);
+    civilianLucas?.setCapsulePhase?.(ss(4.5, 5.4) + ss(5.4, 6.5) + ss(6.5, 7.5));
+    pivot.rotation.z = 0;
+    if (s < 1.5) {
+      const k = ss(0, 1.5);
+      pivot.position.set(T.MathUtils.lerp(c.startPosition.x, btn.x, k), 0, T.MathUtils.lerp(c.startPosition.z, btn.z, k));
+      if (Math.hypot(btn.x - pivot.position.x, btn.z - pivot.position.z) > .05) yaw = Math.atan2(btn.x - pivot.position.x, btn.z - pivot.position.z);
+      return 'andando';
     }
-    return t < .49 ? 'andando' : t < .73 ? 'olhar' : 'parado';
+    if (s < 2.6) {
+      pivot.position.set(btn.x, 0, btn.z);
+      yaw = Math.PI;
+      return 'apertar';
+    }
+    if (s < 3.7) {
+      const k = ss(2.6, 3.7);
+      pivot.position.set(T.MathUtils.lerp(btn.x, front.x, k), 0, T.MathUtils.lerp(btn.z, front.z, k));
+      yaw = Math.atan2(front.x - btn.x, front.z - btn.z);
+      return 'andando';
+    }
+    if (s < 4.5) {
+      pivot.position.set(front.x, 0, front.z);
+      yaw = 0;
+      return 'parado';
+    }
+    // sentar na beirada (hip vai para trás e para cima), girar para dentro e deitar
+    const sit = ss(4.5, 5.4), swing = ss(5.4, 6.5), down = ss(6.5, 7.5);
+    const edgeZ = pod.z + L.edgeDZ;
+    let z = T.MathUtils.lerp(front.z, edgeZ, sit);
+    z = T.MathUtils.lerp(z, pod.z, swing);
+    let y = T.MathUtils.lerp(0, L.edgeY, sit) + .12 * Math.sin(Math.PI * sit);
+    y = T.MathUtils.lerp(y, L.seatY, swing);
+    y = T.MathUtils.lerp(y, L.lieY, down);
+    pivot.position.set(pod.x + L.hipDX, y, z);
+    yaw = -Math.PI / 2 * swing;
+    pivot.rotation.y = yaw;
+    if (s > 10.05 && !c.throwFired) {
+      c.throwFired = true;
+      spawnBurst({ x: pod.x, y: L.aimY, z: pod.z }, 0xff9a64);
+    }
+    return 'capsula';
   }
   if (ch.kind === 'chestReveal') {
     const walkIn = T.MathUtils.smoothstep(t,0,.25);
@@ -2924,8 +2956,11 @@ function updateCamera(dt) {
     const pod = world.bedroom.capsule.position;
     const { lie, camera: view } = world.bedroom;
     if (c?.ch.kind === 'capsula') {
-      desiredAim.set(pod.x,lie.aimY,pod.z + .18);
-      desiredPos.set(pod.x + lie.camX,lie.camY,pod.z + (portrait ? lie.camZPortrait : lie.camZ));
+      // plano aberto na chegada, fecha no rosto quando ele deita e o capacete desce, abre de novo quando a tampa fecha
+      const e = c.elapsed, near = T.MathUtils.smoothstep(e, 5.6, 7.2) * (1 - T.MathUtils.smoothstep(e, 9.0, 10.3));
+      desiredAim.set(pod.x + near * lie.closeAimDX, T.MathUtils.lerp(lie.aimY, lie.closeAimY, near), pod.z + .18);
+      desiredPos.set(pod.x + T.MathUtils.lerp(lie.camX, lie.closeCamX, near), T.MathUtils.lerp(lie.camY, lie.closeCamY, near),
+        pod.z + T.MathUtils.lerp(portrait ? lie.camZPortrait : lie.camZ, portrait ? lie.closeCamZPortrait : lie.closeCamZ, near));
     } else {
       desiredAim.set(pivot.position.x * (portrait ? .72 : .34),view.aimY,Math.min(.1,pivot.position.z - 1.55));
       desiredPos.set(desiredAim.x + .11,portrait ? view.heightPortrait : view.height,desiredAim.z + (portrait ? view.distPortrait : view.dist));
