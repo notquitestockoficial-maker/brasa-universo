@@ -1,130 +1,247 @@
 import { criarCapsula } from './capsula-model.js';
 import { criarMotor } from './capsula-motor.js';
 
+// Quarto do Lucas, montado a partir das cenas do quarto nos EP 1 e EP 4.
+// Escala: o Lucas de roupa de casa mede 4,46 de altura no jogo, então 1 m ≈ 2,7 unidades.
+// Parede de trás (z = BACK): janela larga com cortinas vermelhas, lua e cidade; prateleira com livros e foguete.
+// Lado esquerdo: cama azul encostada na parede, pôster do encapuzado, avental no gancho, varal de luzinhas, chinelos.
+// Lado direito: criado-mudo com abajur amarelo. Centro: a cápsula sobre o tapete redondo vermelho.
+const W = 8.2, BACK = -5.6, FRONT = 6, H = 8.6;
+const CAPSULE_SCALE = 1.95;
+
+function canvas(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  return c;
+}
+
+// Pôster do quarto: figura de capuz preta, olhos laranja e a adaga laranja (o emblema do Assassino).
 function drawSketch() {
-  const paper = document.createElement('canvas');
-  paper.width = 360;
-  paper.height = 480;
-  const pen = paper.getContext('2d');
-  pen.fillStyle = '#eed9b4';
-  pen.fillRect(0, 0, 360, 480);
-  pen.strokeStyle = '#84684b55';
-  for (let y = 32; y < 480; y += 29) {
-    pen.beginPath();
-    pen.moveTo(0, y);
-    pen.lineTo(360, y + 2);
-    pen.stroke();
-  }
-  pen.fillStyle = '#d99555';
-  pen.beginPath();
-  pen.arc(178, 179, 97, 0, Math.PI * 2);
-  pen.fill();
-  pen.beginPath();
-  pen.moveTo(61, 400);
-  pen.quadraticCurveTo(67, 310, 115, 269);
-  pen.quadraticCurveTo(91, 179, 174, 99);
-  pen.quadraticCurveTo(250, 141, 249, 249);
-  pen.quadraticCurveTo(295, 295, 299, 401);
-  pen.closePath();
-  pen.lineWidth = 5;
-  pen.strokeStyle = '#4b3132';
-  pen.fillStyle = '#423440';
-  pen.fill();
-  pen.stroke();
-  pen.fillStyle = '#28242e';
-  pen.beginPath();
-  pen.ellipse(182, 216, 47, 60, -.11, 0, Math.PI * 2);
-  pen.fill();
-  pen.fillStyle = '#f0bb63';
-  pen.fillRect(159, 216, 13, 4);
-  pen.fillRect(190, 216, 13, 4);
-  pen.strokeStyle = '#bd8e63';
-  pen.lineWidth = 3;
-  pen.beginPath();
-  pen.moveTo(117, 271);
-  pen.quadraticCurveTo(169, 320, 249, 253);
-  pen.stroke();
-  return paper;
+  return canvas(360, 480, (g, w, h) => {
+    g.fillStyle = '#efe4d2'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#c9b89c'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = '#17131a';
+    g.beginPath();
+    g.moveTo(70, 440); g.quadraticCurveTo(70, 300, 118, 250);
+    g.quadraticCurveTo(100, 120, 180, 70); g.quadraticCurveTo(262, 120, 244, 250);
+    g.quadraticCurveTo(292, 300, 292, 440); g.closePath(); g.fill();
+    g.fillStyle = '#2a2430';
+    g.beginPath(); g.ellipse(181, 196, 46, 58, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#f08a2e';
+    g.fillRect(156, 192, 16, 5); g.fillRect(190, 192, 16, 5);
+    g.save(); g.translate(250, 300); g.rotate(-0.75);
+    g.fillRect(-6, -78, 12, 96); g.fillStyle = '#b4552a'; g.fillRect(-16, 18, 32, 8); g.fillRect(-5, 26, 10, 26);
+    g.restore();
+  });
+}
+
+// Céu da janela: noite azul, estrelas, nuvens, lua cheia grande e a cidade com a antena embaixo.
+function drawNight() {
+  return canvas(512, 300, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#1c2350'); sky.addColorStop(.7, '#3a3f78'); sky.addColorStop(1, '#5a4f86');
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+    g.fillStyle = '#e8ecff';
+    for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h * .65, z = r() * 1.6 + .4; g.fillRect(x, y, z, z); }
+    g.fillStyle = '#4b5596';
+    for (const [x, y, k] of [[90, 120, 1], [400, 60, .8], [300, 150, .7]]) {
+      g.beginPath();
+      g.ellipse(x, y, 60 * k, 16 * k, 0, 0, Math.PI * 2); g.ellipse(x - 30 * k, y - 10 * k, 26 * k, 18 * k, 0, 0, Math.PI * 2);
+      g.ellipse(x + 22 * k, y - 14 * k, 30 * k, 22 * k, 0, 0, Math.PI * 2); g.fill();
+    }
+    const halo = g.createRadialGradient(360, 120, 30, 360, 120, 110);
+    halo.addColorStop(0, '#fff3c466'); halo.addColorStop(1, '#fff3c400');
+    g.fillStyle = halo; g.fillRect(240, 0, 240, 260);
+    g.fillStyle = '#fbefb6'; g.beginPath(); g.arc(360, 120, 52, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e8d690';
+    for (const [x, y, rr] of [[342, 104, 9], [378, 134, 12], [366, 96, 5]]) { g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#26224a';
+    let x = 0;
+    while (x < w) { const bw = 26 + r() * 46, bh = 18 + r() * 46; g.fillRect(x, h - bh, bw, bh); x += bw + 4; }
+    g.fillRect(150, h - 92, 3, 50); g.fillRect(146, h - 70, 11, 3);
+    g.fillStyle = '#f3c97a';
+    for (let i = 0; i < 40; i++) g.fillRect(r() * w, h - 8 - r() * 40, 3, 4);
+  });
+}
+
+// Tela do celular do EP 1: as duas formas de pagamento da Cápsula Brasa.
+function drawPhone() {
+  return canvas(300, 560, (g, w, h) => {
+    g.fillStyle = '#16111c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d9cfe6'; g.font = '600 16px system-ui'; g.fillText('22:35', 22, 34);
+    g.font = '700 26px system-ui'; g.fillStyle = '#ffffff'; g.fillText('Pagamento', 22, 86);
+    g.font = '15px system-ui'; g.fillStyle = '#a89fb4'; g.fillText('Cápsula Brasa', 22, 110);
+    const card = (y, t, v, d) => {
+      g.strokeStyle = '#e8913f'; g.lineWidth = 2; g.fillStyle = '#241a24';
+      g.beginPath(); g.roundRect(18, y, w - 36, 108, 12); g.fill(); g.stroke();
+      g.fillStyle = '#e8d7c8'; g.font = '600 16px system-ui'; g.fillText(t, 34, y + 30);
+      g.fillStyle = '#ffffff'; g.font = '800 30px system-ui'; g.fillText(v, 34, y + 68);
+      g.fillStyle = '#a89fb4'; g.font = '14px system-ui'; g.fillText(d, 34, y + 92);
+      g.fillStyle = '#e8913f'; g.beginPath(); g.arc(w - 44, y + 26, 11, 0, Math.PI * 2); g.fill();
+    };
+    card(140, 'Pix', 'R$ 20.000', 'à vista');
+    card(268, 'Cartão de crédito', 'R$ 10.000', '10x de R$ 1.000');
+    g.fillStyle = '#e8792f'; g.beginPath(); g.roundRect(30, 470, w - 60, 48, 12); g.fill();
+    g.fillStyle = '#1a1010'; g.font = '700 18px system-ui'; g.fillText('Continuar', w / 2 - 44, 500);
+  });
 }
 
 export function createBedroom(T, group, addStatic, makePropGroup) {
+  const resources = new Set();
   const box = (color, pos, size, lit) => addStatic('box', color, pos, size, lit);
-  box(0x36304f, [0, 2.9, -4.5], [13.3, 5.8, .25]);
-  box(0x39304a, [-6.6, 2.9, .5], [.25, 5.8, 10]);
-  box(0x27253b, [6.6, 2.9, .5], [.25, 5.8, 10]);
-  for (const y of [.25, 5.63]) box(0x665570, [0, y, -4.32], [13, .15, .15]);
-  for (let i = -10; i <= 10; i++) {
-    box(i % 3 === 0 ? 0x514050 : 0x493a4b, [i * .64, .014, .45], [.62, .028, 9.7]);
-  }
-  addStatic('sphere', 0x84605b, [1.05, .036, .4], [3.1, .025, 2.15]);
-  addStatic('sphere', 0x61334e, [1.05, .047, .4], [2.98, .025, 2.03]);
-
-  const windowX = .9;
-  box(0x788cdd, [windowX, 3.36, -4.326], [4.54, 2.72, .09], true);
-  box(0x334371, [windowX, 3.39, -4.255], [4.36, 2.55, .07], true);
-  addStatic('sphere', 0xffeec1, [2.33, 2.95, -4.19], [.33, .33, .03], true);
-  for (const [x, y] of [[-.9, 4.3], [-.3, 3.74], [.4, 4.25], [1.49, 4.05], [2.84, 4.18]]) {
-    addStatic('sphere', 0xd2dcf6, [x, y, -4.19], [.033, .033, .018], true);
-  }
-  box(0x665678, [windowX, 3.42, -4.13], [.095, 2.61, .1]);
-  box(0x665678, [windowX, 3.42, -4.13], [4.4, .095, .1]);
-  box(0x8e6552, [windowX, 4.95, -3.96], [5.9, .08, .12]);
-  for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
-    box(i % 2 ? 0x6c2e42 : 0x8a3c4e, [windowX + side * (2.29 + i * .15), 3.15, -3.97], [.16, 3.55, .23]);
-  }
-  for (let i = 0; i < 16; i++) {
-    const x = -6.1 + i * .305;
-    const y = 4.94 - Math.sin(i / 15 * Math.PI) * .38;
-    addStatic('sphere', 0xffcd83, [x, y, -4.22], [.05, .06, .05], true);
+  const keep = r => { resources.add(r); return r; };
+  const texture = c => { const t = keep(new T.CanvasTexture(c)); t.colorSpace = T.SRGBColorSpace; return t; };
+  const lambert = c => keep(new T.MeshLambertMaterial({ color: c }));
+  const basic = c => keep(new T.MeshBasicMaterial({ color: c }));
+  const unitBox = keep(new T.BoxGeometry(1, 1, 1));
+  const unitSphere = keep(new T.SphereGeometry(1, 12, 8));
+  // Muitas peças iguais viram uma só chamada de desenho.
+  function many(geo, mat, list) {
+    const mesh = new T.InstancedMesh(geo, mat, list.length);
+    const o = new T.Object3D();
+    list.forEach(([p, s, r = [0, 0, 0]], i) => { o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
+    group.add(mesh);
+    return mesh;
   }
 
-  box(0x5d3e43, [-4.47, .52, -2.45], [2.25, 1.04, 3.37]);
-  box(0x624145, [-4.47, 1.03, -4.02], [2.29, 2.06, .17]);
-  box(0x68769c, [-4.47, 1.13, -2.45], [2.24, .29, 3.3]);
-  box(0x344893, [-4.47, 1.27, -2.01], [2.27, .2, 2.4]);
-  box(0x5069b7, [-4.47, 1.34, -2.88], [2.28, .12, .49]);
-  box(0xbaa6b8, [-4.47, 1.36, -3.46], [1.57, .28, .72]);
+  // ---------- Paredes, rodapé, sanca e piso de tábuas escuras ----------
+  box(0x3b3566, [0, H / 2, BACK], [W * 2 + .5, H, .3]);
+  box(0x332f5c, [-W, H / 2, (BACK + FRONT) / 2], [.3, H, FRONT - BACK]);
+  box(0x2c2850, [W, H / 2, (BACK + FRONT) / 2], [.3, H, FRONT - BACK]);
+  box(0x6a62a3, [0, H - .18, BACK + .2], [W * 2, .3, .16]);
+  box(0x5e5794, [-W + .2, H - .18, .2], [.16, .3, FRONT - BACK]);
+  box(0x241f36, [0, .2, BACK + .2], [W * 2, .4, .12]);
+  box(0x241f36, [-W + .2, .2, .2], [.12, .4, FRONT - BACK]);
+  const planks = [];
+  for (let i = 0; i < 26; i++) {
+    const z = BACK + .25 + i * .45;
+    planks.push([[0, .012, z], [W * 2, .024, .43]]);
+  }
+  many(unitBox, lambert(0x4e3127), planks.filter((_, i) => i % 2));
+  many(unitBox, lambert(0x5b3a2d), planks.filter((_, i) => !(i % 2)));
+  many(unitBox, lambert(0x3a241e), Array.from({ length: 25 }, (_, i) => [[0, .026, BACK + .48 + i * .45], [W * 2, .006, .03]]));
 
-  box(0x755047, [4.5, 1.22, -2.85], [2.55, .2, 1.35]);
-  for (const x of [3.45, 5.55]) for (const z of [-3.39, -2.28]) {
-    box(0x543b3e, [x, .61, z], [.14, 1.22, .14]);
+  // ---------- Janela larga com lua, cidade, caixilho e cortinas vermelhas ----------
+  const winX = 1.9, winW = 7.4, winY = 5.15, winH = 4.2;
+  const night = new T.Mesh(keep(new T.PlaneGeometry(winW, winH)), keep(new T.MeshBasicMaterial({ map: texture(drawNight()), fog: false })));
+  night.position.set(winX, winY, BACK + .17);
+  group.add(night);
+  const frame = 0x5c537f;
+  box(frame, [winX, winY + winH / 2, BACK + .24], [winW + .3, .18, .14]);
+  box(frame, [winX, winY - winH / 2, BACK + .24], [winW + .3, .18, .14]);
+  for (const k of [-.5, -1 / 6, 1 / 6, .5]) box(frame, [winX + k * winW, winY, BACK + .24], [.16, winH, .14]);
+  box(frame, [winX, winY + winH * .18, BACK + .24], [winW, .1, .12]);
+  box(0x6d6491, [winX, winY - winH / 2 - .14, BACK + .45], [winW + .7, .14, .5]); // peitoril
+  const moonLight = new T.PointLight(0xaebfff, 9, 14);
+  moonLight.position.set(winX + 1.5, winY + .6, BACK + 1.8);
+  group.add(moonLight);
+  box(0xc99a4a, [winX, winY + winH / 2 + .55, BACK + .55], [winW + 3.2, .09, .09]);
+  for (const s of [-1, 1]) addStatic('sphere', 0xd9ab5a, [winX + s * (winW / 2 + 1.65), winY + winH / 2 + .55, BACK + .55], [.16, .16, .16]);
+  const folds = [[], []];
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
+    const x = winX + s * (winW / 2 - .15 + i * .2);
+    folds[i % 2].push([[x, (winY + winH / 2 + .55 + 1.7) / 2, BACK + .62 - (i % 2) * .06], [.22, winY + winH / 2 + .55 - 1.7, .2]]);
   }
-  box(0x684b49, [4.49, 1.02, -2.22], [2.04, .23, .08]);
-  for (let i = 0; i < 3; i++) {
-    box([0xa16b52, 0x67799c, 0xa38094][i], [5.29, 1.36 + i * .082, -3], [.59, .08, .45]).rotation.y = i * .15;
+  many(unitBox, lambert(0x8e1f2c), folds[0]);
+  many(unitBox, lambert(0xa52c36), folds[1]);
+
+  // ---------- Prateleira na parede de trás com livros e o foguete de brinquedo ----------
+  const shelfX = 6.55, shelfY = 5.5;
+  box(0x6b4532, [shelfX, shelfY, BACK + .45], [2.6, .12, .6]);
+  for (const s of [-1, 1]) box(0x4a2e24, [shelfX + s * 1.05, shelfY - .22, BACK + .3], [.08, .36, .3]);
+  const bookColors = [0x7e2f3a, 0x2f5b8a, 0xc79a4a, 0x3d6b4a, 0x6b3f7a, 0xb85a33];
+  bookColors.forEach((c, i) => box(c, [shelfX - 1.1 + i * .2, shelfY + .38, BACK + .45], [.17, .64 - (i % 3) * .08, .46]).rotation.z = i === 5 ? -.25 : 0);
+  const rocket = makePropGroup('foguete', shelfX + .62, BACK + .45);
+  rocket.part('trunk', 0xf2ece6, [0, shelfY + .5, 0], [.14, .62, .14]);
+  rocket.part('cone', 0xd8453c, [0, shelfY + .95, 0], [.15, .32, .15]);
+  for (const a of [0, 2.1, 4.2]) rocket.part('box', 0xd8453c, [Math.cos(a) * .14, shelfY + .26, Math.sin(a) * .14], [.05, .2, .14]).rotation.y = -a;
+  rocket.part('sphere', 0x7fb6e8, [0, shelfY + .62, .13], [.06, .06, .02], true);
+
+  // ---------- Criado-mudo com duas gavetas e abajur amarelo ----------
+  const standX = 6.85, standZ = BACK + 1.3;
+  box(0x6a4234, [standX, .95, standZ], [1.7, 1.9, 1.35]);
+  for (const y of [.62, 1.32]) {
+    box(0x7d5040, [standX, y, standZ + .69], [1.5, .56, .04]);
+    box(0xd9ab5a, [standX, y, standZ + .73], [.22, .06, .05]);
   }
-  box(0x2a222c, [5.44, 1.68, -3.3], [.07, .76, .07]);
-  addStatic('cone', 0xbe823f, [5.44, 2.09, -3.3], [.53, .38, .53]);
-  addStatic('sphere', 0xffc983, [5.44, 1.94, -3.3], [.15, .12, .15], true);
-  const lamp = new T.PointLight(0xffbd73, 7, 5);
-  lamp.position.set(5.34, 1.94, -3.18);
+  box(0x2c2430, [standX - .2, 2.0, standZ], [.34, .14, .34]);
+  box(0x2c2430, [standX - .2, 2.5, standZ], [.07, .9, .07]);
+  addStatic('cone', 0xf2cf6a, [standX - .2, 3.18, standZ], [.62, .62, .62], true);
+  const lamp = new T.PointLight(0xffc873, 16, 9);
+  lamp.position.set(standX - .25, 2.9, standZ + .2);
   group.add(lamp);
+  const cap = makePropGroup('formatura', standX + .35, standZ + .1);
+  cap.part('trunk', 0x212336, [0, 2.06, 0], [.3, .2, .3]);
+  cap.part('box', 0x2c2d44, [0, 2.17, 0], [.8, .06, .8]).rotation.y = Math.PI / 4;
+  cap.part('box', 0xeda94d, [.3, 2.02, .2], [.04, .3, .04]).rotation.z = -.33;
 
-  const drawing = makePropGroup('desenho', -2.83, -4.15);
-  drawing.part('box', 0x5c4346, [0, 3.08, -.04], [.85, 1.13, .09]);
-  const paper = drawSketch();
-  const paperTexture = new T.CanvasTexture(paper);
-  paperTexture.colorSpace = T.SRGBColorSpace;
-  const paperMesh = new T.Mesh(new T.PlaneGeometry(.74, .99), new T.MeshBasicMaterial({ map: paperTexture }));
-  paperMesh.position.set(0, 3.08, .014);
-  paperMesh.rotation.z = -.05;
-  drawing.group.add(paperMesh);
+  // ---------- Cama encostada na parede esquerda: lençol azul, travesseiro lilás ----------
+  const bedX = -6.6, bedZ0 = BACK + .15, bedLen = 5.7, bedW = 2.8;
+  const bedZ = bedZ0 + bedLen / 2;
+  box(0x5a3326, [bedX, .45, bedZ], [bedW, .9, bedLen]);
+  box(0x4b2a20, [bedX, 1.45, bedZ0 + .1], [bedW + .1, 2.9, .22]);
+  box(0xe6ddf0, [bedX, 1.05, bedZ], [bedW - .1, .32, bedLen - .2]);
+  box(0x3146a6, [bedX, 1.26, bedZ + .7], [bedW, .2, bedLen - 1.6]);
+  box(0x4d66c4, [bedX, 1.38, bedZ - .9], [bedW + .02, .1, .5]);
+  addStatic('sphere', 0xc3bae0, [bedX, 1.42, bedZ0 + .8], [1.05, .26, .45]);
+  for (const dz of [0, .42]) addStatic('sphere', 0xf3f0f6, [bedX + 1.9, .08, bedZ0 + bedLen + .3 + dz], [.12, .07, .22]);
 
-  const apron = makePropGroup('avental', -5.67, -4.08);
-  apron.part('box', 0x9d714e, [0, 3.71, -.11], [.88, .09, .16]);
-  apron.part('box', 0xa64a32, [0, 2.71, 0], [.71, 1.17, .105]);
-  apron.part('box', 0xb65835, [0, 3.24, .006], [.5, .52, .111]);
-  apron.part('box', 0x773b2d, [0, 2.62, .065], [.41, .28, .05]);
-  apron.part('box', 0xc46a43, [0, 3.56, .009], [.12, .28, .08]);
-  apron.part('box', 0xe6bb90, [0, 3.19, .07], [.18, .13, .026]);
+  // Pôster do encapuzado acima da cama e o avental do trabalho pendurado no gancho.
+  const poster = makePropGroup('desenho', -5.0, -2.6);
+  poster.part('box', 0x2a2230, [-3.0, 4.95, 0], [.06, 2.0, 1.52]);
+  const posterCanvas = drawSketch();
+  const posterMesh = new T.Mesh(keep(new T.PlaneGeometry(1.4, 1.87)), keep(new T.MeshBasicMaterial({ map: texture(posterCanvas) })));
+  posterMesh.position.set(-2.96, 4.95, 0);
+  posterMesh.rotation.y = Math.PI / 2;
+  poster.group.add(posterMesh);
+  const apron = makePropGroup('avental', -5.0, .9);
+  apron.part('box', 0x6b4532, [-2.98, 5.0, 0], [.12, .14, 1.3]);
+  apron.part('box', 0xb8892f, [-2.88, 5.0, 0], [.12, .14, .12]);
+  apron.part('box', 0xc8602e, [-2.92, 3.95, 0], [.08, 1.75, 1.0]);
+  apron.part('box', 0xd8723a, [-2.88, 4.45, 0], [.08, .7, .66]);
+  apron.part('box', 0x8e3f24, [-2.87, 3.55, 0], [.06, .36, .62]);
+  apron.part('box', 0xd8723a, [-2.9, 4.95, 0], [.06, .7, .1]);
 
-  const cap = makePropGroup('formatura', 3.72, -2.8);
-  cap.part('trunk', 0x212336, [0, 1.48, 0], [.28, .29, .28]);
-  cap.part('box', 0x2c2d44, [0, 1.65, 0], [.72, .067, .72]).rotation.y = Math.PI / 4;
-  cap.part('box', 0xeda94d, [.28, 1.49, .18], [.038, .29, .037]).rotation.z = -.33;
+  // Celular em cima da cama com a tela de pagamento da cápsula.
+  const phoneCanvas = drawPhone();
+  const phone = makePropGroup('celular', -5.1, -1.2);
+  phone.part('box', 0x15121a, [-.6, 1.42, 0], [.42, .05, .78]);
+  const screen = new T.Mesh(keep(new T.PlaneGeometry(.36, .7)), keep(new T.MeshBasicMaterial({ map: texture(phoneCanvas) })));
+  screen.rotation.x = -Math.PI / 2;
+  screen.position.set(-.6, 1.452, 0);
+  phone.group.add(screen);
 
-  const pod = makePropGroup('capsula', 1.08, .32);
-  pod.group.scale.setScalar(1.42);
+  // Varal de luzinhas no alto da parede esquerda e no canto da parede de trás.
+  const bulbs = [];
+  for (let i = 0; i <= 28; i++) {
+    const z = BACK + .4 + i * .34;
+    bulbs.push([[-W + .22, H - .9 - Math.abs(Math.sin(i / 4 * Math.PI)) * .45, z], [.07, .09, .07]]);
+  }
+  for (let i = 0; i <= 14; i++) {
+    const x = -W + .4 + i * .33;
+    bulbs.push([[x, H - .9 - Math.abs(Math.sin(i / 4 * Math.PI)) * .42, BACK + .22], [.07, .09, .07]]);
+  }
+  many(unitSphere, basic(0xffd27a), bulbs);
+  const wire = keep(new T.LineBasicMaterial({ color: 0x1d1a24 }));
+  group.add(new T.Line(keep(new T.BufferGeometry().setFromPoints(bulbs.map(([p]) => new T.Vector3(p[0], p[1] + .08, p[2])))), wire));
+  const fairy = new T.PointLight(0xffc06a, 6, 10);
+  fairy.position.set(-W + 1.5, H - 1.4, -.6);
+  group.add(fairy);
+
+  // ---------- Tapete redondo vermelho e a cápsula em cima ----------
+  const podX = 1.3, podZ = .7;
+  const ringMat = c => keep(new T.MeshLambertMaterial({ color: c }));
+  for (const [r, y, c] of [[4.5, .03, 0x5e1a26], [4.25, .036, 0xa1323c], [3.85, .042, 0x7a2230], [3.6, .048, 0xc25a3c], [3.48, .054, 0x6d1f2b]]) {
+    const disc = new T.Mesh(keep(new T.CircleGeometry(r, 56)), ringMat(c));
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.set(podX, y, podZ);
+    disc.scale.set(1.28, 1, 1);
+    group.add(disc);
+  }
+  const pod = makePropGroup('capsula', podX, podZ);
+  pod.group.scale.setScalar(CAPSULE_SCALE);
   const motor = criarMotor(pod.group, T);
   const capsule = criarCapsula(motor);
   capsule.partes.tampa.traverse(obj => {
@@ -140,23 +257,30 @@ export function createBedroom(T, group, addStatic, makePropGroup) {
   }
   poseCapsule(0, 0, true);
 
+  const k = CAPSULE_SCALE / 1.42;
   return {
     capsule: pod.group,
     poseCapsule,
-    drawingUrl: paper.toDataURL(),
+    drawingUrl: posterCanvas.toDataURL(),
+    phoneUrl: phoneCanvas.toDataURL(),
+    // Área onde o Lucas anda e enquadramento da câmera, na escala deste quarto.
+    bounds: { minX: -W + .9, maxX: W - .9, minZ: BACK + .9, maxZ: FRONT - .8 },
+    camera: { aimY: 2.35, height: 7.2, heightPortrait: 8.2, dist: 12.6, distPortrait: 15.2 },
+    lie: { approachZ: 1.35 * k, seatY: .81 * k, aimY: 1.73 * k, camX: 3.6 * k, camY: 4.9 * k, camZ: 7.4 * k, camZPortrait: 9.8 * k },
     points: [
-      { id: 'desenho', mesh: drawing.group },
+      { id: 'desenho', mesh: poster.group },
       { id: 'avental', mesh: apron.group },
+      { id: 'celular', mesh: phone.group },
       { id: 'formatura', mesh: cap.group },
+      { id: 'foguete', mesh: rocket.group },
       { id: 'capsula', mesh: pod.group },
     ],
     blocks(x, z) {
-      return (x < -3.2 && x > -5.75 && z < -.68) ||
-        (x > 3.04 && x < 5.94 && z > -3.74 && z < -2.04) ||
-        (Math.abs(x - pod.group.position.x) < 2.43 && Math.abs(z - pod.group.position.z) < 1.07);
+      return (x < bedX + bedW / 2 + .55 && z < bedZ0 + bedLen + .35) ||
+        (x > standX - 1.4 && z < standZ + 1.1) ||
+        (Math.abs(x - podX) < 3.35 && Math.abs(z - podZ) < 1.55);
     },
     dispose() {
-      const resources = new Set([paperTexture, paperMesh.material, paperMesh.geometry, motor.matId]);
       pod.group.traverse(obj => {
         if (obj.geometry) resources.add(obj.geometry);
         if (obj.material) {
@@ -164,7 +288,9 @@ export function createBedroom(T, group, addStatic, makePropGroup) {
           if (obj.material.map) resources.add(obj.material.map);
         }
       });
-      resources.forEach(resource => resource.dispose());
+      resources.add(motor.matId);
+      group.children.forEach(obj => { if (obj.isInstancedMesh) resources.add(obj); });
+      resources.forEach(resource => resource?.dispose?.());
     },
   };
 }

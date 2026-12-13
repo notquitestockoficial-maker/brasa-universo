@@ -100,6 +100,8 @@ const bedroomDetails = {
   desenho: { title: 'Desenho do Lucas', text: 'Um personagem de capuz desenhado no papel.' },
   avental: { title: 'Avental da padaria', text: 'O avental do trabalho onde Lucas juntou dinheiro para a cápsula.' },
   formatura: { title: 'Chapéu de formatura', text: 'O capelo com o cordão dourado da formatura do Lucas.' },
+  celular: { title: 'Celular do Lucas', text: 'A tela de pagamento da Cápsula Brasa: vinte mil no Pix e dez mil no cartão, em 10× de R$ 1.000.', image: 'phoneUrl', alt: 'Tela de pagamento da Cápsula Brasa com Pix de R$ 20.000 e cartão de R$ 10.000 em 10 vezes de R$ 1.000' },
+  foguete: { title: 'Foguete de brinquedo', text: 'Fica na prateleira, ao lado dos livros, desde que o Lucas era criança.' },
 };
 const bedroomControls = document.createElement('div');
 bedroomControls.className = 'bedroom-controls';
@@ -107,7 +109,7 @@ bedroomControls.setAttribute('role', 'group');
 bedroomControls.setAttribute('aria-label', 'Objetos do quarto');
 bedroomControls.hidden = true;
 ui.stage.append(bedroomControls);
-for (const [id, label] of [['desenho','Desenho'],['formatura','Chapéu'],['avental','Avental'],['capsula','Entrar na cápsula']]) {
+for (const [id, label] of [['desenho','Pôster'],['celular','Celular'],['avental','Avental'],['formatura','Chapéu'],['foguete','Foguete'],['capsula','Entrar na cápsula']]) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = id === 'capsula' ? 'primary' : 'soft';
@@ -1390,7 +1392,7 @@ function buildWorld(worldId) {
   const palettes = {
     quarto: {
       sky: [[0,'#120b22'],[.55,'#302141'],[1,'#42304b']],
-      fogColor:0x281a37,fogNear:15,fogFar:38,grassBase:'#433042',
+      fogColor:0x281a37,fogNear:24,fogFar:62,grassBase:'#433042',
       dirtBed:'#493849',mortar:'#322739',stones:['#4b394e'],glow:0xffa65e,
     },
     floresta: {
@@ -1954,8 +1956,12 @@ function inspectBedroom(id) {
   bedroomDialog.querySelector('h3').textContent = detail.title;
   bedroomDialog.querySelector('p').textContent = detail.text;
   const drawing = bedroomDialog.querySelector('img');
-  drawing.hidden = id !== 'desenho';
-  if (!drawing.hidden) drawing.src = world.bedroom.drawingUrl;
+  const picture = id === 'desenho' ? 'drawingUrl' : detail.image;
+  drawing.hidden = !picture;
+  if (picture) {
+    drawing.src = world.bedroom[picture];
+    drawing.alt = detail.alt || 'Desenho em papel de uma figura de capuz, com olhos dourados';
+  }
   bedroomDialog.showModal();
 }
 
@@ -2633,16 +2639,17 @@ function stepChoreography(dt) {
     const climb = T.MathUtils.smoothstep(t, .50, .74);
     const open = T.MathUtils.smoothstep(t, .01, .49);
     const close = T.MathUtils.smoothstep(t, .75, 1);
+    const lie = world.bedroom.lie;
     const approachX = pod.x - .45;
-    const approachZ = pod.z + 1.35;
+    const approachZ = pod.z + lie.approachZ;
     world.bedroom.poseCapsule(open - close, elapsed, t < .75);
-    pivot.position.set(T.MathUtils.lerp(c.startPosition.x, approachX, walk), .81 * climb,
-      T.MathUtils.lerp(c.startPosition.z, approachZ, walk) - 1.35 * climb);
+    pivot.position.set(T.MathUtils.lerp(c.startPosition.x, approachX, walk), lie.seatY * climb,
+      T.MathUtils.lerp(c.startPosition.z, approachZ, walk) - lie.approachZ * climb);
     yaw = t < .49 ? Math.atan2(approachX - c.startPosition.x, approachZ - c.startPosition.z) : Math.PI;
     pivot.rotation.z = Math.PI / 2 * climb;
     if (t > .92 && !c.throwFired) {
       c.throwFired = true;
-      spawnBurst({ x: pod.x, y: 1.35, z: pod.z }, 0xff9a64);
+      spawnBurst({ x: pod.x, y: lie.aimY, z: pod.z }, 0xff9a64);
     }
     return t < .49 ? 'andando' : t < .73 ? 'olhar' : 'parado';
   }
@@ -2915,12 +2922,13 @@ function updateCamera(dt) {
 
   if (world?.bedroom) {
     const pod = world.bedroom.capsule.position;
+    const { lie, camera: view } = world.bedroom;
     if (c?.ch.kind === 'capsula') {
-      desiredAim.set(pod.x,1.73,pod.z + .18);
-      desiredPos.set(pod.x + 3.6,4.9,pod.z + (portrait ? 9.8 : 7.4));
+      desiredAim.set(pod.x,lie.aimY,pod.z + .18);
+      desiredPos.set(pod.x + lie.camX,lie.camY,pod.z + (portrait ? lie.camZPortrait : lie.camZ));
     } else {
-      desiredAim.set(pivot.position.x * (portrait ? .72 : .34),1.82,Math.min(.1,pivot.position.z - 1.55));
-      desiredPos.set(desiredAim.x + .11,portrait ? 6.9 : 6.2,desiredAim.z + (portrait ? 13 : 10.5));
+      desiredAim.set(pivot.position.x * (portrait ? .72 : .34),view.aimY,Math.min(.1,pivot.position.z - 1.55));
+      desiredPos.set(desiredAim.x + .11,portrait ? view.heightPortrait : view.height,desiredAim.z + (portrait ? view.distPortrait : view.dist));
     }
   } else if (state.currentWorld==='floresta') {
     frameForest(desiredAim,desiredPos,portrait);
@@ -3077,8 +3085,8 @@ function tick(rawDt) {
     if ((dx || dz) && (!fieldAction || fieldAction.cmd==='jump')) {
       const room = world.bedroom;
       const spd = ((room ? 4.4 : 5.8) * dt) / Math.hypot(dx, dz);
-      const x = T.MathUtils.clamp(pivot.position.x + dx * spd, room ? -6.05 : -4.3, room ? 6.05 : 4.3);
-      const z = T.MathUtils.clamp(pivot.position.z + dz * spd, room ? -3.75 : -19.5, room ? 4.6 : 5.4);
+      const x = T.MathUtils.clamp(pivot.position.x + dx * spd, room ? room.bounds.minX : -4.3, room ? room.bounds.maxX : 4.3);
+      const z = T.MathUtils.clamp(pivot.position.z + dz * spd, room ? room.bounds.minZ : -19.5, room ? room.bounds.maxZ : 5.4);
       if (!room?.blocks(x,pivot.position.z)) {
         moving ||= x !== pivot.position.x;
         pivot.position.x = x;
